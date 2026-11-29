@@ -297,7 +297,7 @@ jobs:
           # The licenses go into the wheels, so a tag must not restore a cache.
           cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
           cache-save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-about
           fallback: none
