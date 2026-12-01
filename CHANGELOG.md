@@ -2,6 +2,11 @@
 
 [Semantic Versioning](https://semver.org/)
 
+## [0.10.8] - 2026-12-01
+
+- Highlight code blocks fenced as `caddy`, `elisp`, `emacs-lisp`, `fortran`, `gdscript`, `golang` or `vimscript`.
+- Highlight `fs` code blocks as F#. They were highlighted as GLSL.
+
 ## [0.10.7] - 2026-12-01
 
 - Highlight Caddyfile, COBOL and Cue code blocks.
