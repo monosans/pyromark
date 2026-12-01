@@ -6,18 +6,27 @@ static SYNTAXES: std::sync::LazyLock<syntect::parsing::SyntaxSet> =
 static THEMES: std::sync::LazyLock<syntect::highlighting::ThemeSet> =
     std::sync::LazyLock::new(syntect::highlighting::ThemeSet::load_defaults);
 
-/// Common fence languages that no syntax lists as its name or extension,
-/// and the token of the syntax they mean.
-const ALIASES: [(&str, &str); 9] = [
+/// Common fence languages that match no syntax's name or extension, or
+/// match the wrong one (GLSL also claims `fs`), and the token of the syntax
+/// they mean.
+const ALIASES: [(&str, &str); 17] = [
     ("batch", "bat"),
+    ("caddy", "caddyfile"),
     ("csharp", "cs"),
     ("docker", "dockerfile"),
+    ("elisp", "el"),
+    ("emacs-lisp", "el"),
+    ("fortran", "f90"),
+    ("fs", "f#"),
     ("fsharp", "f#"),
+    ("gdscript", "gd"),
+    ("golang", "go"),
     ("jsonc", "json"),
     ("objc", "objective-c"),
     ("pwsh", "ps1"),
     ("python3", "py"),
     ("shell", "bash"),
+    ("vimscript", "vim"),
 ];
 
 fn find_syntax(language: &str) -> Option<&'static syntect::parsing::SyntaxReference> {
@@ -55,13 +64,10 @@ impl Highlighter {
                 let syntax = language
                     .and_then(find_syntax)
                     .unwrap_or_else(|| SYNTAXES.find_syntax_plain_text());
-                let mut html =
-                    syntect::html::highlighted_html_for_string(code, &SYNTAXES, syntax, theme)
-                        .ok()?;
-                if !html.ends_with('\n') {
-                    html.push('\n');
-                }
-                Some(html.into())
+                // syntect ends the HTML with "</pre>\n".
+                syntect::html::highlighted_html_for_string(code, &SYNTAXES, syntax, theme)
+                    .ok()
+                    .map(Into::into)
             }
             Self::Callback(callback) => Python::attach(move |py| {
                 let html = call_highlight_callback(callback.bind(py), language, code)
