@@ -33,7 +33,7 @@ syntect = { version = "=5.3.0", default-features = false, features = [
   "html",
   "regex-onig",
 ] }
-two-face = "=0.5.2"
+two-face = "=0.5.3"
 
 [lints.cargo]
 correctness = { level = "deny", priority = -1 }
