@@ -2,6 +2,11 @@
 
 [Semantic Versioning](https://semver.org/)
 
+## [0.10.7] - 2026-12-01
+
+- Highlight Caddyfile, COBOL and Cue code blocks.
+- Improve highlighting from bat 0.27.0: Rust `async` and `await` are keywords, strings in CSV are no longer colored so the columns stand out, and Kotlin is highlighted more accurately.
+
 ## [0.10.6] - 2026-11-15
 
 - The `pyromark` command imports `override` from typing-extensions only on Python 3.11. From 3.12 on it uses the one in `typing`.
