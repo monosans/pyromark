@@ -4,9 +4,7 @@ import argparse
 import errno
 import os
 import sys
-import textwrap
 from collections.abc import Sequence
-from pathlib import Path
 
 import pyromark
 
@@ -25,6 +23,9 @@ class _HelpFormatter(argparse.HelpFormatter):
 
     @override
     def _split_lines(self, text: str, width: int) -> list[str]:
+        # Only help output is wrapped, so a render doesn't load textwrap.
+        import textwrap  # noqa: PLC0415
+
         return textwrap.wrap(
             " ".join(text.split()), width, break_long_words=False, break_on_hyphens=False
         )
@@ -57,7 +58,12 @@ def _parse_args(args: Sequence[str] | None, /) -> argparse.Namespace:
 
 
 def _read(file: str, /) -> str:
-    data = sys.stdin.buffer.read() if file == "-" else Path(file).read_bytes()
+    if file == "-":
+        data = sys.stdin.buffer.read()
+    else:
+        # Files are opened with open(), as nothing else in a render loads pathlib.
+        with open(file, "rb") as f:  # noqa: FURB101, PTH123
+            data = f.read()
     try:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
@@ -74,7 +80,7 @@ def _render(parsed_args: argparse.Namespace, /) -> None:
     highlight = _THEMES.get(parsed_args.highlight)
 
     if parsed_args.output is not None:
-        with Path(parsed_args.output).open("wb") as file:
+        with open(parsed_args.output, "wb") as file:  # noqa: PTH123
             pyromark.write_html(content, file, options=options, highlight=highlight)
         return
     try:
