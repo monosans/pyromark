@@ -5,6 +5,7 @@ import errno
 import os
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 import pyromark
 
@@ -58,12 +59,7 @@ def _parse_args(args: Sequence[str] | None, /) -> argparse.Namespace:
 
 
 def _read(file: str, /) -> str:
-    if file == "-":
-        data = sys.stdin.buffer.read()
-    else:
-        # Files are opened with open(), as nothing else in a render loads pathlib.
-        with open(file, "rb") as f:  # noqa: FURB101, PTH123
-            data = f.read()
+    data = sys.stdin.buffer.read() if file == "-" else Path(file).read_bytes()
     try:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
@@ -80,7 +76,7 @@ def _render(parsed_args: argparse.Namespace, /) -> None:
     highlight = _THEMES.get(parsed_args.highlight)
 
     if parsed_args.output is not None:
-        with open(parsed_args.output, "wb") as file:  # noqa: PTH123
+        with Path(parsed_args.output).open("wb") as file:
             pyromark.write_html(content, file, options=options, highlight=highlight)
         return
     try:
