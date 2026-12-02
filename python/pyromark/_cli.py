@@ -24,7 +24,6 @@ class _HelpFormatter(argparse.HelpFormatter):
 
     @override
     def _split_lines(self, text: str, width: int) -> list[str]:
-        # Only help output is wrapped, so a render doesn't load textwrap.
         import textwrap  # noqa: PLC0415
 
         return textwrap.wrap(
