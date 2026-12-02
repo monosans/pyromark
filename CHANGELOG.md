@@ -2,6 +2,10 @@
 
 [Semantic Versioning](https://semver.org/)
 
+## [0.10.9] - 2026-12-02
+
+- The `pyromark` command imports `textwrap` only when it prints `--help`.
+
 ## [0.10.8] - 2026-12-01
 
 - Highlight code blocks fenced as `caddy`, `elisp`, `emacs-lisp`, `fortran`, `gdscript`, `golang` or `vimscript`.
