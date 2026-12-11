@@ -297,14 +297,22 @@ def test_highlight_knows_more_than_the_syntect_defaults(language: str, code: str
     ("alias", "language", "code"),
     [
         ("batch", "bat", "echo %x%"),
+        ("caddy", "caddyfile", "example.com {\n\treverse_proxy localhost:8080\n}"),
         ("csharp", "cs", "var x = 1;"),
         ("docker", "dockerfile", "FROM alpine"),
+        ("elisp", "el", "(defun f () 1)"),
+        ("emacs-lisp", "el", "(defun f () 1)"),
+        ("fortran", "f90", "program p\nend program p"),
+        ("fs", "f#", "let x = 1"),
         ("fsharp", "f#", "let x = 1"),
+        ("gdscript", "gd", "func f():\n\tpass"),
+        ("golang", "go", "package main"),
         ("jsonc", "json", '{"a": 1}'),
         ("objc", "objective-c", "@interface A @end"),
         ("pwsh", "ps1", "$x = 1"),
         ("python3", "py", "x = 1"),
         ("Shell", "bash", "echo $HOME"),
+        ("vimscript", "vim", "let g:x = 1"),
     ],
 )
 def test_highlight_understands_common_aliases(alias: str, language: str, code: str) -> None:
