@@ -4,7 +4,6 @@ import argparse
 import errno
 import os
 import sys
-import textwrap
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -25,6 +24,8 @@ class _HelpFormatter(argparse.HelpFormatter):
 
     @override
     def _split_lines(self, text: str, width: int) -> list[str]:
+        import textwrap  # noqa: PLC0415
+
         return textwrap.wrap(
             " ".join(text.split()), width, break_long_words=False, break_on_hyphens=False
         )
