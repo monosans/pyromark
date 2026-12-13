@@ -442,7 +442,10 @@ jobs:
     if: >-
       ${{ failure() && github.run_attempt < 4 && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository) }}
-    needs: check
+    needs:
+      - check
+      - docs-deploy
+      - release
     runs-on: ubuntu-26.04
     permissions:
       actions: write # to start the Rerun workflow
