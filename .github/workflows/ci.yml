@@ -10,6 +10,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 permissions: {}
+env:
+  CARGO_TERM_COLOR: always
 jobs:
   build:
     needs:
@@ -232,16 +234,17 @@ jobs:
   clippy:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-26.04
+    env:
+      CARGO_BUILD_WARNINGS: deny
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2
+      - run: rustup toolchain install beta --profile minimal --component clippy --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          toolchain: beta
-          components: clippy
-          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
-          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo +beta clippy --all-targets --
   docs-build:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -291,16 +294,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2
-        with:
-          toolchain: beta
-          # The licenses go into the wheels, so a tag must not restore a cache.
-          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
-          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: rustup toolchain install beta --profile minimal --no-self-update
       - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-about
           fallback: none
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The licenses go into the wheels, so a tag must not restore a cache.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Every build ships the licenses of the code it compiles in.
       - shell: bash
         run: |
@@ -441,11 +444,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2
-        with:
-          toolchain: nightly
-          components: rustfmt
-          cache: false
+      # A nightly can ship without rustfmt; then take the newest one that has it.
+      - run: rustup toolchain install nightly --profile minimal --component rustfmt --allow-downgrade --no-self-update
       - run: cargo +nightly fmt --check
   sdist:
     needs:
