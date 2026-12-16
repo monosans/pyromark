@@ -278,6 +278,9 @@ jobs:
     concurrency:
       group: "pages"
       cancel-in-progress: false
+      # A rerun of an older run queues behind the newer deployment instead of
+      # replacing it while it waits.
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -285,7 +288,19 @@ jobs:
       pages: write # deploy the docs to GitHub Pages
       id-token: write # prove the deployment's origin to GitHub Pages
     steps:
+      # A rerun of an older run leaves the docs to the newer run, which
+      # deploys after this job, as they share the pages group.
+      - id: head
+        shell: bash
+        run: |
+          head=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF" | cut -f1)
+          if [[ $head == "$GITHUB_SHA" ]]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$GITHUB_REF_NAME has moved to $head, leaving the docs to its run"
+          fi
       - id: deployment
+        if: ${{ steps.head.outputs.latest }}
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
   licenses:
     needs:
