@@ -9,6 +9,12 @@ mod highlight;
 mod lazy_api;
 use pyo3::prelude::*;
 
+// musl's malloc is slow, and mimalloc makes the musl wheels faster. On glibc,
+// macOS and Windows the system allocator is as fast and needs less memory.
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[pymodule]
 mod _pyromark {
     #[pymodule_export]
