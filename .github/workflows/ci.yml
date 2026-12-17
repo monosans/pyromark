@@ -23,10 +23,12 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
             manylinux: "2_17"
             pypy: pypy3.11 pypy3.12
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
             manylinux: "2_28"
             pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
           # - target: x86_64-unknown-linux-gnu
@@ -54,10 +56,12 @@ jobs:
             manylinux: musllinux_1_2
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-26.04-arm
+            pgo: true
             manylinux: "2_17"
             pypy: pypy3.11 pypy3.12
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-26.04-arm
+            pgo: true
             manylinux: "2_28"
             pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
           # - target: aarch64-unknown-linux-gnu
@@ -116,6 +120,7 @@ jobs:
           #   manylinux: musllinux_1_2
           - target: x86_64-apple-darwin
             runner: macos-26-intel
+            pgo: true
             pypy: pypy3.11 pypy3.12
             python-versions: |
               3.11
@@ -129,6 +134,7 @@ jobs:
               3.14
           - target: aarch64-apple-darwin
             runner: macos-26
+            pgo: true
             pypy: pypy3.11 pypy3.12
             python-versions: |
               3.11
@@ -142,6 +148,7 @@ jobs:
               3.14
           - target: x86_64-pc-windows-msvc
             runner: windows-2025
+            pgo: true
             pypy: pypy3.11 pypy3.12
             python-versions: |
               3.11
@@ -155,6 +162,7 @@ jobs:
               pypy3.12
           - target: i686-pc-windows-msvc
             runner: windows-2025
+            pgo: true
             python-arch: x86
             python-versions: |
               3.11
@@ -166,6 +174,7 @@ jobs:
               3.15t
           - target: aarch64-pc-windows-msvc
             runner: windows-11-vs2026-arm
+            pgo: true
             python-versions: |
               3.11
               3.12
@@ -181,7 +190,7 @@ jobs:
           persist-credentials: false
       # uv installs standalone builds in seconds, setup-python needs minutes per
       # version on macOS. maturin finds them as python3.X / pypy3.X on PATH.
-      - if: ${{ matrix.python-versions }}
+      - if: ${{ matrix.python-versions || matrix.pgo }}
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
@@ -196,6 +205,48 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: third-party-licenses
+      # Profile-guided optimization: an instrumented wheel renders the Rust book
+      # and records which code is hot, and every wheel of the target is compiled
+      # with that profile. The wheel has to run here, so cross-compiled targets
+      # go without. Symbol names depend on the toolchain and the target, so the
+      # instrumented wheel is built the same way as the final ones.
+      - if: ${{ matrix.pgo }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: rust-lang/book
+          ref: c976903459e37407cfa6964530ea3469957b3549
+          path: pgo/book
+          sparse-checkout: src
+          persist-credentials: false
+      # Apple Clang can't read the profiles of rustc's LLVM, so C code goes
+      # without them.
+      - if: ${{ matrix.pgo && runner.os == 'macOS' }}
+        run: echo "CFLAGS=-fno-profile-generate -fno-profile-use" >> "${GITHUB_ENV}"
+      - if: ${{ matrix.pgo }}
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+        env:
+          # Profiles from a build that link.exe linked for ARM64 are malformed:
+          # https://github.com/rust-lang/rust/issues/150123
+          RUSTFLAGS: -Cprofile-generate${{ matrix.target == 'aarch64-pc-windows-msvc' && ' -Clinker=rust-lld' || '' }}
+        with:
+          maturin-version: 1.16.0
+          args: --interpreter 3.14 --out pgo --release
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux || 'auto' }}
+          rust-toolchain: beta
+      # With Render::next in the profile, html() and write_html() gain about half
+      # as much, so it's left out.
+      - if: ${{ matrix.pgo }}
+        shell: bash
+        env:
+          LLVM_PROFILE_FILE: pgo/%p-%m.profraw
+        run: |
+          rustup toolchain install beta --profile minimal --component llvm-tools --no-self-update
+          uv sync --python 3.14 --no-dev --no-install-project --locked
+          uv pip install --no-index --find-links pgo pyromark
+          uv run --no-sync .github/scripts/pgo_train.py pgo/book/src
+          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function=6Render --output pgo/pyromark.profdata pgo/*.profraw
+          echo "RUSTFLAGS=-Cprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           # Without a pin maturin-action takes the newest maturin that
