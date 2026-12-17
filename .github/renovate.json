@@ -106,10 +106,9 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "A newer commit of the PGO training data changes little, and each update rebuilds every wheel, so it comes once a month and merges itself",
+      "description": "The PGO builds train on the newest commit of their sources, in one PR that merges itself once the wheels build",
       "matchDepTypes": ["pgo"],
       "groupName": "PGO training data",
-      "schedule": ["* 0-3 1 * *"],
       "automerge": true
     },
     {
