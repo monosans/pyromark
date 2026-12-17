@@ -9,9 +9,10 @@ mod highlight;
 mod lazy_api;
 use pyo3::prelude::*;
 
-// musl's malloc is slow, and mimalloc makes the musl wheels faster. On glibc,
-// macOS and Windows the system allocator is as fast and needs less memory.
-#[cfg(target_env = "musl")]
+// mimalloc renders faster than musl's, macOS's and Windows' allocators, for a
+// few MiB more memory. glibc's malloc is a little faster and needs a third less
+// memory. On ARM64 Windows mimalloc renders large documents slower.
+#[cfg(any(target_env = "musl", target_os = "macos", all(windows, not(target_arch = "aarch64"))))]
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
