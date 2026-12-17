@@ -90,6 +90,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "mimalloc"
+version = "3.7.2"
+source = "git+https://github.com/microsoft/mimalloc?rev=a959ed113802407dfc01bc6a53a5a60fc6ec6f54#a959ed113802407dfc01bc6a53a5a60fc6ec6f54"
+dependencies = [
+ "mimalloc-sys",
+ "rustversion",
+]
+
+[[package]]
+name = "mimalloc-sys"
+version = "3.7.2"
+source = "git+https://github.com/microsoft/mimalloc?rev=a959ed113802407dfc01bc6a53a5a60fc6ec6f54#a959ed113802407dfc01bc6a53a5a60fc6ec6f54"
+dependencies = [
+ "cc",
+ "rustversion",
+]
+
+[[package]]
 name = "miniz_oxide"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -227,6 +245,7 @@ dependencies = [
 name = "pyromark"
 version = "0.10.9"
 dependencies = [
+ "mimalloc",
  "pulldown-cmark",
  "pyo3",
  "self_cell",
@@ -248,6 +267,12 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "rustversion"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "same-file"
