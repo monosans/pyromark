@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Run pyromark over Markdown files, so that an instrumented build records which code is hot."""
 
 from __future__ import annotations
