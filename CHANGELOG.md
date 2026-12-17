@@ -2,6 +2,11 @@
 
 [Semantic Versioning](https://semver.org/)
 
+## [0.10.10] - 2026-12-17
+
+- Build the wheels with profile-guided optimization. Rendering is 10-13% faster on Linux, macOS and Windows, and 6-8% on 32-bit Windows.
+- The musl wheels use mimalloc instead of musl's allocator. Together with the optimization they render about 30% faster, and take about 12 MiB more memory.
+
 ## [0.10.9] - 2026-12-02
 
 - The `pyromark` command imports `textwrap` only when it prints `--help`.
