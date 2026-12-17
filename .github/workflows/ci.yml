@@ -51,9 +51,6 @@ jobs:
             platform: linux/386
             manylinux: "2_17"
             pypy: pypy3.11 pypy3.12
-            # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
-            # in the 32-bit manylinux images.
-            docker-options: --security-opt seccomp=unconfined
           - target: i686-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
@@ -61,9 +58,6 @@ jobs:
             platform: linux/386
             manylinux: "2_28"
             pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
-            # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
-            # in the 32-bit manylinux images.
-            docker-options: --security-opt seccomp=unconfined
           - target: i686-unknown-linux-musl
             runner: ubuntu-26.04
             image: quay.io/pypa/musllinux_1_2_i686
@@ -347,7 +341,6 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
-          docker-options: ${{ matrix.docker-options }}
           rust-toolchain: beta
       # Linux targets with an image test their CPython 3.14 wheel on their own
       # architecture, under QEMU where it isn't the runner's, with the test
@@ -356,14 +349,10 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
           PLATFORM: ${{ matrix.platform }}
-          # Docker 29.4.2 on the runners blocks socketcall, which the 32-bit
-          # glibc in the i686 image resolves names with:
-          # https://github.com/moby/moby/issues/52506
-          SECCOMP: ${{ matrix.target == 'i686-unknown-linux-gnu' && 'seccomp=unconfined' || '' }}
         run: >-
           uv export --no-default-groups --group test --no-emit-project --locked
           --output-file test-requirements.txt
-          && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"}
+          && docker run --rm --platform "${PLATFORM}"
           --volume "${PWD}:/io:ro" --workdir /io "${IMAGE}" sh -c '
           /opt/python/cp314-cp314/bin/python -m venv /venv
           && /venv/bin/pip install --quiet --require-hashes --requirement test-requirements.txt
