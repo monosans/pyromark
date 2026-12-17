@@ -75,16 +75,23 @@ def test_short_lived_threads_render_and_hand_over_iterators() -> None:
 
 if sys.platform != "win32":  # pragma: win32 no cover
 
-    def _wait(pid: int) -> int:
+    def _wait(pids: list[int]) -> list[int]:
+        codes: dict[int, int] = {}
         deadline = time.monotonic() + CHILD_DEADLINE
         while time.monotonic() < deadline:
-            done, status = os.waitpid(pid, os.WNOHANG)
-            if done:
-                return os.waitstatus_to_exitcode(status)
+            for pid in pids:
+                if pid not in codes:
+                    done, status = os.waitpid(pid, os.WNOHANG)
+                    if done:
+                        codes[pid] = os.waitstatus_to_exitcode(status)
+            if len(codes) == len(pids):
+                return [codes[pid] for pid in pids]
             time.sleep(0.01)
-        os.kill(pid, signal.SIGKILL)
-        os.waitpid(pid, 0)
-        pytest.fail(f"child {pid} hung")
+        hung = [pid for pid in pids if pid not in codes]
+        for pid in hung:
+            os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
+        pytest.fail(f"children {hung} hung")
 
     @pytest.mark.filterwarnings("ignore:This process:DeprecationWarning")
     def test_child_forked_while_threads_render_can_render() -> None:
@@ -106,7 +113,7 @@ if sys.platform != "win32":  # pragma: win32 no cover
                     ok = all(pyromark.html(DOC) == expected for _ in range(ROUNDS))
                     os._exit(0 if ok else 1)
                 pids.append(pid)
-            assert [_wait(pid) for pid in pids] == [0] * ROUNDS
+            assert _wait(pids) == [0] * ROUNDS
         finally:
             stop.set()
             for thread in threads:

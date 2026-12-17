@@ -307,20 +307,23 @@ jobs:
           rust-toolchain: beta
       - if: ${{ matrix.qemu }}
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      # The container sees the checkout read-only and writes only the profiles,
+      # so it can't change the sources the wheels are built from.
       - if: ${{ matrix.pgo && matrix.image }}
         env:
           PGO_IMAGE: ${{ matrix.image }}
           PGO_PLATFORM: ${{ matrix.platform }}
         run: >-
-          docker run --rm --platform "${PGO_PLATFORM}" --volume "${PWD}:/io" --workdir /io
-          --env LLVM_PROFILE_FILE=/io/pgo/%p-%m.profraw "${PGO_IMAGE}" sh -c '
+          docker run --rm --platform "${PGO_PLATFORM}" --volume "${PWD}:/io:ro" --workdir /io
+          --volume "${PWD}/pgo/profiles:/profiles" --env LLVM_PROFILE_FILE=/profiles/%p-%m.profraw
+          "${PGO_IMAGE}" sh -c '
           python=/opt/python/cp314-cp314/bin/python
-          && "${python}" -m pip install --quiet --root-user-action=ignore --no-deps --no-index --find-links pgo --target pgo/site pyromark
-          && PYTHONPATH=pgo/site "${python}" .github/scripts/pgo_train.py pgo/book/src'
+          && "${python}" -m pip install --quiet --root-user-action=ignore --no-deps --no-index --find-links pgo --target /site pyromark
+          && PYTHONPATH=/site "${python}" .github/scripts/pgo_train.py pgo/book/src'
       - if: ${{ matrix.pgo && !matrix.image }}
         shell: bash
         env:
-          LLVM_PROFILE_FILE: pgo/%p-%m.profraw
+          LLVM_PROFILE_FILE: pgo/profiles/%p-%m.profraw
         run: |
           uv pip install --python 3.14 --no-deps --no-index --find-links pgo --target pgo/site pyromark
           PYTHONPATH=pgo/site uv run --no-project --python 3.14 .github/scripts/pgo_train.py pgo/book/src
@@ -330,7 +333,7 @@ jobs:
         shell: bash
         run: |
           rustup toolchain install beta --profile minimal --component llvm-tools --no-self-update
-          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function=6Render --output pgo/pyromark.profdata pgo/*.profraw
+          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function=6Render --output pgo/pyromark.profdata pgo/profiles/*.profraw
           echo "RUSTFLAGS=-Cprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
@@ -346,8 +349,9 @@ jobs:
           container: ${{ matrix.container }}
           docker-options: ${{ matrix.docker-options }}
           rust-toolchain: beta
-      # Each Linux wheel's tests run on its own architecture, under QEMU where it
-      # isn't the runner's, with the test dependencies locked in uv.lock.
+      # Each Linux target's CPython 3.14 wheel is tested on its own architecture,
+      # under QEMU where it isn't the runner's, with the test dependencies locked
+      # in uv.lock. The container sees the wheels read-only.
       - if: ${{ matrix.image }}
         env:
           IMAGE: ${{ matrix.image }}
@@ -360,7 +364,7 @@ jobs:
           uv export --no-default-groups --group test --no-emit-project --locked
           --output-file test-requirements.txt
           && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"}
-          --volume "${PWD}:/io" --workdir /io "${IMAGE}" sh -c '
+          --volume "${PWD}:/io:ro" --workdir /io "${IMAGE}" sh -c '
           /opt/python/cp314-cp314/bin/python -m venv /venv
           && /venv/bin/pip install --quiet --require-hashes --requirement test-requirements.txt
           && /venv/bin/pip install --quiet --no-deps --no-index --find-links dist pyromark
