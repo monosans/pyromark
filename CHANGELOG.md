@@ -4,7 +4,7 @@
 
 ## [0.10.11] - 2026-12-18
 
-- The macOS wheels and the x86 and x64 Windows wheels use mimalloc instead of the system allocator. Rendering is about 4% faster there, and up to 20% faster for small documents, for 1-4 MiB more memory.
+- The macOS wheels and the x86 and x64 Windows wheels use mimalloc instead of the system allocator. Rendering is about 4% faster there, and up to 20% faster for small documents, for up to 4 MiB more memory.
 
 ## [0.10.10] - 2026-12-17
 
