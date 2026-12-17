@@ -57,6 +57,17 @@
       "depNameTemplate": "docker.io/python",
       "datasourceTemplate": "docker",
       "autoReplaceStringTemplate": "\"Programming Language :: Python :: {{{currentValue}}}\",\n  \"Programming Language :: Python :: {{{newValue}}}\","
+    },
+    {
+      "customType": "regex",
+      "description": "The sources the PGO builds train on, pinned to a commit of the branch named after it",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": [
+        "repository: (?<depName>[\\w.-]+/[\\w.-]+)\\n +ref: (?<currentDigest>[0-9a-f]{40}) # (?<currentValue>\\S+)\\n"
+      ],
+      "packageNameTemplate": "https://github.com/{{{depName}}}",
+      "datasourceTemplate": "git-refs",
+      "depTypeTemplate": "pgo"
     }
   ],
   "dependencyDashboard": { "enabled": false },
@@ -82,9 +93,24 @@
       "groupName": "maturin"
     },
     { "matchCurrentVersion": "!/^0/", "matchUpdateTypes": ["minor"], "automerge": true },
-    { "matchUpdateTypes": ["lockFileMaintenance", "patch", "replacement"], "automerge": true },
+    {
+      "description": "Patch, digest, lock file and replacement updates merge themselves once CI passes. digest is the git rev of mimalloc, which the musl wheel builds compile",
+      "matchUpdateTypes": ["digest", "lockFileMaintenance", "patch", "replacement"],
+      "automerge": true
+    },
     { "matchDepTypes": ["dependency-groups"], "matchManagers": ["pep621"], "automerge": true },
     { "matchManagers": ["github-actions", "pre-commit"], "automerge": true },
+    {
+      "description": "git-refs gives a commit no release timestamp, so a cooldown would hold back every new commit of a git dependency (mimalloc, the PGO training data) forever",
+      "matchDatasources": ["git-refs"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "The PGO builds train on the newest commit of their sources, in one PR that merges itself once the wheels build",
+      "matchDepTypes": ["pgo"],
+      "groupName": "PGO training data",
+      "automerge": true
+    },
     {
       "description": "A new Python is reviewed by hand. A cooldown would count from the last rebuild of an image tag, which keeps part of the update out of the PR. A classifier can name a Python that is not out yet, which is not a reason to roll it back",
       "matchPackageNames": ["python", "docker.io/python"],

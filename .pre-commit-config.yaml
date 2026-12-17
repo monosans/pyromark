@@ -21,12 +21,12 @@ repos:
           - --fix=lf
       - id: trailing-whitespace
   - repo: https://github.com/tombi-toml/tombi-pre-commit
-    rev: 26cd0bb1497f53caf41ea4990acfca823d866cef # frozen: v1.11.4
+    rev: da554525c80511263760baeff0285b8c4b0810a3 # frozen: v1.12.0
     hooks:
       - id: tombi-format
         exclude: ^(?:Cargo.lock|uv.lock)$
   - repo: https://github.com/oxc-project/mirrors-oxfmt
-    rev: e26be6468ac6a11f48ad516fa79f0b839cee3ae3 # frozen: v0.82.0
+    rev: 05d9cdd92c224fae6af61a7f24c454a5cea33467 # frozen: v0.83.0
     hooks:
       - id: oxfmt
         language: node
@@ -35,9 +35,9 @@ repos:
         args:
           - --no-error-on-unmatched-pattern
         additional_dependencies:
-          - oxfmt@0.82.0
+          - oxfmt@0.83.0
   - repo: https://github.com/charliermarsh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10 # frozen: v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4 # frozen: v0.17.7
     hooks:
       - id: ruff-check
         args:

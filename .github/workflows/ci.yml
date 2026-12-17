@@ -8,8 +8,11 @@ on:
   pull_request:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  # A rerun waits for a newer run of the pull request instead of cancelling it.
+  cancel-in-progress: ${{ github.run_attempt == 1 }}
 permissions: {}
+env:
+  CARGO_TERM_COLOR: always
 jobs:
   build:
     needs:
@@ -20,10 +23,16 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_x86_64
+            platform: linux/amd64
             manylinux: "2_17"
             pypy: pypy3.11 pypy3.12
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_x86_64
+            platform: linux/amd64
             manylinux: "2_28"
             pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
           # - target: x86_64-unknown-linux-gnu
@@ -31,24 +40,41 @@ jobs:
           #   manylinux: "2_34"
           - target: x86_64-unknown-linux-musl
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/musllinux_1_2_x86_64
+            platform: linux/amd64
             manylinux: musllinux_1_2
           - target: i686-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_i686
+            platform: linux/386
             manylinux: "2_17"
             pypy: pypy3.11 pypy3.12
           - target: i686-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_i686
+            platform: linux/386
             manylinux: "2_28"
             pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
           - target: i686-unknown-linux-musl
             runner: ubuntu-26.04
+            image: quay.io/pypa/musllinux_1_2_i686
+            platform: linux/386
             manylinux: musllinux_1_2
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-26.04-arm
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_aarch64
+            platform: linux/arm64
             manylinux: "2_17"
             pypy: pypy3.11 pypy3.12
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-26.04-arm
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_aarch64
+            platform: linux/arm64
             manylinux: "2_28"
             pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
           # - target: aarch64-unknown-linux-gnu
@@ -56,48 +82,95 @@ jobs:
           #   manylinux: "2_34"
           - target: aarch64-unknown-linux-musl
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/musllinux_1_2_aarch64
+            platform: linux/arm64
+            qemu: true
             manylinux: musllinux_1_2
           # - target: arm-unknown-linux-musleabihf
           #   runner: ubuntu-26.04
           #   manylinux: musllinux_1_2
           - target: armv7-unknown-linux-gnueabihf
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_31_armv7l
+            platform: linux/arm/v7
+            qemu: true
             manylinux: "2_17"
           - target: armv7-unknown-linux-gnueabihf
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_31_armv7l
+            platform: linux/arm/v7
+            qemu: true
             manylinux: "2_28"
           - target: armv7-unknown-linux-musleabihf
             runner: ubuntu-26.04
+            image: quay.io/pypa/musllinux_1_2_armv7l
+            platform: linux/arm/v7
+            qemu: true
             manylinux: musllinux_1_2
           - target: powerpc64-unknown-linux-gnu
             runner: ubuntu-26.04
             manylinux: "2_17"
           - target: powerpc64le-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_ppc64le
+            platform: linux/ppc64le
+            qemu: true
             manylinux: "2_17"
           - target: powerpc64le-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_ppc64le
+            platform: linux/ppc64le
+            qemu: true
             manylinux: "2_28"
           - target: powerpc64le-unknown-linux-musl
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/musllinux_1_2_ppc64le
+            platform: linux/ppc64le
+            qemu: true
             manylinux: musllinux_1_2
           - target: s390x-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_s390x
+            platform: linux/s390x
+            qemu: true
             manylinux: "2_17"
           - target: s390x-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_s390x
+            platform: linux/s390x
+            qemu: true
             manylinux: "2_28"
           - target: riscv64gc-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_39_riscv64
+            platform: linux/riscv64
+            qemu: true
             manylinux: "2_31"
           - target: riscv64gc-unknown-linux-gnu
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_39_riscv64
+            platform: linux/riscv64
+            qemu: true
             manylinux: "2_39"
             # maturin-action defaults to the native riscv64 pypa image here,
             # which cannot run on an x86_64 runner.
             container: ghcr.io/rust-cross/manylinux_2_39-cross:riscv64
           - target: riscv64gc-unknown-linux-musl
             runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/musllinux_1_2_riscv64
+            platform: linux/riscv64
+            qemu: true
             manylinux: musllinux_1_2
           # - target: loongarch64-unknown-linux-gnu
           #   runner: ubuntu-26.04
@@ -107,6 +180,7 @@ jobs:
           #   manylinux: musllinux_1_2
           - target: x86_64-apple-darwin
             runner: macos-26-intel
+            pgo: true
             pypy: pypy3.11 pypy3.12
             python-versions: |
               3.11
@@ -120,6 +194,7 @@ jobs:
               3.14
           - target: aarch64-apple-darwin
             runner: macos-26
+            pgo: true
             pypy: pypy3.11 pypy3.12
             python-versions: |
               3.11
@@ -133,6 +208,7 @@ jobs:
               3.14
           - target: x86_64-pc-windows-msvc
             runner: windows-2025
+            pgo: true
             pypy: pypy3.11 pypy3.12
             python-versions: |
               3.11
@@ -146,6 +222,7 @@ jobs:
               pypy3.12
           - target: i686-pc-windows-msvc
             runner: windows-2025
+            pgo: true
             python-arch: x86
             python-versions: |
               3.11
@@ -157,6 +234,7 @@ jobs:
               3.15t
           - target: aarch64-pc-windows-msvc
             runner: windows-11-vs2026-arm
+            pgo: true
             python-versions: |
               3.11
               3.12
@@ -172,7 +250,7 @@ jobs:
           persist-credentials: false
       # uv installs standalone builds in seconds, setup-python needs minutes per
       # version on macOS. maturin finds them as python3.X / pypy3.X on PATH.
-      - if: ${{ matrix.python-versions }}
+      - if: ${{ matrix.python-versions || matrix.image || matrix.pgo }}
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
@@ -187,6 +265,70 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: third-party-licenses
+      # Profile-guided optimization: an instrumented wheel renders the Rust book
+      # and records which code is hot, and every wheel of the target is compiled
+      # with that profile. Linux wheels are trained in a container of their
+      # architecture, under QEMU when the runner's differs. Rust ships no
+      # profiler runtime for i686 and armv7 musl, and there's no powerpc64 image
+      # with Python, so those go without. Symbol names depend on the toolchain
+      # and the target, so the instrumented wheel is built the same way as the
+      # final ones.
+      - if: ${{ matrix.pgo }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: rust-lang/book
+          ref: c976903459e37407cfa6964530ea3469957b3549 # main
+          path: pgo/book
+          sparse-checkout: src
+          persist-credentials: false
+      # Apple Clang can't read the profiles of rustc's LLVM, so C code goes
+      # without them.
+      - if: ${{ matrix.pgo && runner.os == 'macOS' }}
+        run: echo "CFLAGS=-fno-profile-generate -fno-profile-use" >> "${GITHUB_ENV}"
+      - if: ${{ matrix.pgo }}
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+        env:
+          # Profiles from a build that link.exe linked for ARM64 are malformed:
+          # https://github.com/rust-lang/rust/issues/150123
+          RUSTFLAGS: -Cprofile-generate${{ matrix.target == 'aarch64-pc-windows-msvc' && ' -Clinker=rust-lld' || '' }}
+        with:
+          maturin-version: 1.16.0
+          args: --interpreter 3.14 --out pgo --release
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux || 'auto' }}
+          container: ${{ matrix.container }}
+          docker-options: ${{ matrix.docker-options }}
+          rust-toolchain: beta
+      - if: ${{ matrix.qemu }}
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      # The container sees the checkout read-only and writes only the profiles,
+      # so it can't change the sources the wheels are built from.
+      - if: ${{ matrix.pgo && matrix.image }}
+        env:
+          PGO_IMAGE: ${{ matrix.image }}
+          PGO_PLATFORM: ${{ matrix.platform }}
+        run: >-
+          docker run --rm --platform "${PGO_PLATFORM}" --volume "${PWD}:/io:ro" --workdir /io
+          --volume "${PWD}/pgo/profiles:/profiles" --env LLVM_PROFILE_FILE=/profiles/%p-%m.profraw
+          "${PGO_IMAGE}" sh -c '
+          python=/opt/python/cp314-cp314/bin/python
+          && "${python}" -m pip install --quiet --root-user-action=ignore --no-deps --no-index --find-links pgo --target /site pyromark
+          && PYTHONPATH=/site "${python}" .github/scripts/pgo_train.py pgo/book/src'
+      - if: ${{ matrix.pgo && !matrix.image }}
+        shell: bash
+        env:
+          LLVM_PROFILE_FILE: pgo/profiles/%p-%m.profraw
+        run: |
+          uv pip install --python 3.14 --no-deps --no-index --find-links pgo --target pgo/site pyromark
+          PYTHONPATH=pgo/site uv run --no-project --python 3.14 .github/scripts/pgo_train.py pgo/book/src
+      # With Render::next in the profile, html() and write_html() gain about half
+      # as much, so it's left out.
+      - if: ${{ matrix.pgo }}
+        shell: bash
+        run: |
+          rustup toolchain install beta --profile minimal --component llvm-tools --no-self-update
+          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function=6Render --output pgo/pyromark.profdata pgo/profiles/*.profraw
+          echo "RUSTFLAGS=-Cprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           # Without a pin maturin-action takes the newest maturin that
@@ -200,6 +342,26 @@ jobs:
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
           rust-toolchain: beta
+      # Linux targets with an image test their CPython 3.14 wheel on their own
+      # architecture, under QEMU where it isn't the runner's, with the test
+      # dependencies locked in uv.lock. The container sees the wheels read-only.
+      - if: ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          PLATFORM: ${{ matrix.platform }}
+          # Docker 29.4.2 on the runners blocks socketcall, which the 32-bit
+          # glibc in the i686 image resolves names with:
+          # https://github.com/moby/moby/issues/52506
+          SECCOMP: ${{ matrix.target == 'i686-unknown-linux-gnu' && 'seccomp=unconfined' || '' }}
+        run: >-
+          uv export --no-default-groups --group test --no-emit-project --locked
+          --output-file test-requirements.txt
+          && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"}
+          --volume "${PWD}:/io:ro" --workdir /io "${IMAGE}" sh -c '
+          /opt/python/cp314-cp314/bin/python -m venv /venv
+          && /venv/bin/pip install --quiet --require-hashes --requirement test-requirements.txt
+          && /venv/bin/pip install --quiet --no-deps --no-index --find-links dist pyromark
+          && /venv/bin/python -m pytest -p no:cacheprovider'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: |
@@ -225,16 +387,17 @@ jobs:
   clippy:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-26.04
+    env:
+      CARGO_BUILD_WARNINGS: deny
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2
+      - run: rustup toolchain install beta --profile minimal --component clippy --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          toolchain: beta
-          components: clippy
-          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
-          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo +beta clippy --all-targets --
   docs-build:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -267,6 +430,9 @@ jobs:
     concurrency:
       group: "pages"
       cancel-in-progress: false
+      # A rerun of an older run queues behind the newer deployment instead of
+      # replacing it while it waits.
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -274,7 +440,19 @@ jobs:
       pages: write # deploy the docs to GitHub Pages
       id-token: write # prove the deployment's origin to GitHub Pages
     steps:
+      # A rerun of an older run leaves the docs to the newer run, which
+      # deploys after this job, as they share the pages group.
+      - id: head
+        shell: bash
+        run: |
+          head=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF" | cut -f1)
+          if [[ $head == "$GITHUB_SHA" ]]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$GITHUB_REF_NAME has moved to $head, leaving the docs to its run"
+          fi
       - id: deployment
+        if: ${{ steps.head.outputs.latest }}
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
   licenses:
     needs:
@@ -284,16 +462,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2
-        with:
-          toolchain: beta
-          # The licenses go into the wheels, so a tag must not restore a cache.
-          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
-          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - run: rustup toolchain install beta --profile minimal --no-self-update
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-about
           fallback: none
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The licenses go into the wheels, so a tag must not restore a cache.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Every build ships the licenses of the code it compiles in.
       - shell: bash
         run: |
@@ -348,12 +526,27 @@ jobs:
             wheels: aarch64-apple-darwin-auto
           # The manylinux 2_17 images have no PyPy 3.12, so maturin builds
           # this wheel from its bundled sysconfig instead of an interpreter.
-          - python-version: pypy3.12
+          # That sysconfig is PyPy 8.0 (pp80), and uv's Python 3.12.14 is the
+          # PyPy 8.0 build.
+          - python-version: pypy3.12.14
             runner: ubuntu-26.04
             wheels: x86_64-unknown-linux-gnu-2_17
           - python-version: pypy3.12
             runner: windows-2025
             wheels: x86_64-pc-windows-msvc-auto
+          # The other native wheels, for the code that differs by architecture.
+          - python-version: "3.15"
+            runner: macos-26-intel
+            wheels: x86_64-apple-darwin-auto
+          - python-version: "3.15"
+            runner: windows-11-vs2026-arm
+            wheels: aarch64-pc-windows-msvc-auto
+          - python-version: "3.15t"
+            runner: windows-11-vs2026-arm
+            wheels: aarch64-pc-windows-msvc-auto
+          - python-version: cpython-3.15-windows-x86
+            runner: windows-2025
+            wheels: i686-pc-windows-msvc-auto
       fail-fast: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -386,20 +579,20 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.14" # attest-action locks cffi and pydantic-core without 3.15 wheels
+          python-version: "3.15"
           enable-cache: false
       # attest-action signs every file with one OIDC token that GitHub issues
       # for 5 minutes, and signing all of them can take longer, so sign in parts.
-      - uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
         with:
           paths: wheels-[a]*/*
-      - uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
         with:
           paths: wheels-[b-p]*/*
-      - uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
         with:
           paths: wheels-[q-s]*/*
-      - uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
         with:
           paths: wheels-[t-z]*/*
       - run: uv publish --trusted-publishing always --no-cache 'wheels-*/*'
@@ -425,6 +618,25 @@ jobs:
             echo "Tag ${GITHUB_REF_NAME} is not on main" >&2
             exit 1
           fi
+  rerun:
+    # Reruns the failed jobs up to three times, which gets past flaky tests and
+    # runners that never picked a job up. The Rerun workflow waits for this run
+    # to finish. A fork's pull request is left out: its token is read-only.
+    if: >-
+      ${{ failure() && github.run_attempt < 4 && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs:
+      - check
+      - docs-deploy
+      - release
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write # to start the Rerun workflow
+    steps:
+      - run: gh workflow run rerun.yml --field "run-id=$GITHUB_RUN_ID"
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
   rustfmt:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-26.04
@@ -432,11 +644,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2
-        with:
-          toolchain: nightly
-          components: rustfmt
-          cache: false
+      # A nightly can ship without rustfmt; then take the newest one that has it.
+      - run: rustup toolchain install nightly --profile minimal --component rustfmt --allow-downgrade --no-self-update
       - run: cargo +nightly fmt --check
   sdist:
     needs:
