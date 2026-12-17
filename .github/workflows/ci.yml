@@ -352,10 +352,15 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
           PLATFORM: ${{ matrix.platform }}
+          # Docker 29.4.2 on the runners blocks socketcall, which the 32-bit
+          # glibc in the i686 image resolves names with:
+          # https://github.com/moby/moby/issues/52506
+          SECCOMP: ${{ matrix.target == 'i686-unknown-linux-gnu' && 'seccomp=unconfined' || '' }}
         run: >-
           uv export --no-default-groups --group test --no-emit-project --locked
           --output-file test-requirements.txt
-          && docker run --rm --platform "${PLATFORM}" --volume "${PWD}:/io" --workdir /io "${IMAGE}" sh -c '
+          && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"}
+          --volume "${PWD}:/io" --workdir /io "${IMAGE}" sh -c '
           /opt/python/cp314-cp314/bin/python -m venv /venv
           && /venv/bin/pip install --quiet --require-hashes --requirement test-requirements.txt
           && /venv/bin/pip install --quiet --no-deps --no-index --find-links dist pyromark
