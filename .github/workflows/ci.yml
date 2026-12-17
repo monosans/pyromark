@@ -349,9 +349,9 @@ jobs:
           container: ${{ matrix.container }}
           docker-options: ${{ matrix.docker-options }}
           rust-toolchain: beta
-      # Each Linux target's CPython 3.14 wheel is tested on its own architecture,
-      # under QEMU where it isn't the runner's, with the test dependencies locked
-      # in uv.lock. The container sees the wheels read-only.
+      # Linux targets with an image test their CPython 3.14 wheel on their own
+      # architecture, under QEMU where it isn't the runner's, with the test
+      # dependencies locked in uv.lock. The container sees the wheels read-only.
       - if: ${{ matrix.image }}
         env:
           IMAGE: ${{ matrix.image }}
