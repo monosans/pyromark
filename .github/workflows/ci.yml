@@ -271,16 +271,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: third-party-licenses
-      # Profile-guided optimization: instrumented wheels render the Rust book and
-      # record which code is hot, and every wheel of the target is compiled with
-      # their merged profile. PyO3 compiles some functions differently for each
-      # CPython version, and a function takes only the counts of identical code,
-      # so every version trains a wheel of its own. Linux wheels are trained in a
-      # container of their architecture, under QEMU when the runner's differs.
-      # Rust ships no profiler runtime for i686 and armv7 musl, and there's no
-      # powerpc64 image with Python, so those go without. Symbol names depend on
-      # the toolchain and the target, so the instrumented wheels are built the
-      # same way as the final ones.
+      # Profile-guided optimization: an instrumented wheel renders the Rust book
+      # and records which code is hot, and every wheel of the target is compiled
+      # with that profile. Linux wheels are trained in a container of their
+      # architecture, under QEMU when the runner's differs. Rust ships no
+      # profiler runtime for i686 and armv7 musl, and there's no powerpc64 image
+      # with Python, so those go without. Symbol names depend on the toolchain
+      # and the target, so the instrumented wheel is built the same way as the
+      # final ones.
       - if: ${{ matrix.pgo }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -301,7 +299,7 @@ jobs:
           RUSTFLAGS: -Cprofile-generate${{ matrix.target == 'aarch64-pc-windows-msvc' && ' -Clinker=rust-lld' || '' }}
         with:
           maturin-version: 1.16.0
-          args: --interpreter 3.11 3.12 3.13 3.14 3.14t 3.15 3.15t --out pgo --release
+          args: --interpreter 3.14 --out pgo --release
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
@@ -315,26 +313,17 @@ jobs:
           PGO_PLATFORM: ${{ matrix.platform }}
         run: >-
           docker run --rm --platform "${PGO_PLATFORM}" --volume "${PWD}:/io" --workdir /io
-          --env LLVM_PROFILE_FILE=/io/pgo/%p-%m.profraw "${PGO_IMAGE}" sh -ec '
-          for wheel in pgo/*.whl; do
-          abi="$(basename "${wheel}" | cut -d- -f3,4)";
-          python="/opt/python/${abi}/bin/python";
-          "${python}" -m pip install --quiet --root-user-action=ignore --no-deps --target "pgo/${abi}" "${wheel}";
-          PYTHONPATH="pgo/${abi}" "${python}" .github/scripts/pgo_train.py pgo/book/src;
-          done'
+          --env LLVM_PROFILE_FILE=/io/pgo/%p-%m.profraw "${PGO_IMAGE}" sh -c '
+          python=/opt/python/cp314-cp314/bin/python
+          && "${python}" -m pip install --quiet --root-user-action=ignore --no-deps --no-index --find-links pgo --target pgo/site pyromark
+          && PYTHONPATH=pgo/site "${python}" .github/scripts/pgo_train.py pgo/book/src'
       - if: ${{ matrix.pgo && !matrix.image }}
         shell: bash
         env:
           LLVM_PROFILE_FILE: pgo/%p-%m.profraw
         run: |
-          for wheel in pgo/*.whl; do
-            abi="$(basename "${wheel}" | cut -d- -f3,4)"
-            version="${abi%%-*}"
-            version="${version#cp}"
-            python="${version:0:1}.${version:1}${abi##*[0-9]}"
-            uv pip install --python "${python}" --no-deps --target "pgo/${abi}" "${wheel}"
-            PYTHONPATH="pgo/${abi}" uv run --no-project --python "${python}" .github/scripts/pgo_train.py pgo/book/src
-          done
+          uv pip install --python 3.14 --no-deps --no-index --find-links pgo --target pgo/site pyromark
+          PYTHONPATH=pgo/site uv run --no-project --python 3.14 .github/scripts/pgo_train.py pgo/book/src
       # With Render::next in the profile, html() and write_html() gain about half
       # as much, so it's left out.
       - if: ${{ matrix.pgo }}
