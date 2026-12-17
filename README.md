@@ -68,8 +68,8 @@ pyromark README.md --enable-tables --highlight inspired-github -o out.html
 
 ## Performance
 
-3x faster than [cmarkgfm](https://pypi.org/project/cmarkgfm/) (C) and 2.7x faster than [comrak](https://pypi.org/project/comrak/) (Rust).
-84x to 175x faster than pure Python parsers:
+3x faster than [cmarkgfm](https://pypi.org/project/cmarkgfm/) (C) and 2.6x faster than [comrak](https://pypi.org/project/comrak/) (Rust).
+75x to 173x faster than pure Python parsers:
 [mistune](https://pypi.org/project/mistune/),
 [markdown-it-py](https://pypi.org/project/markdown-it-py/),
 [mistletoe](https://pypi.org/project/mistletoe/),

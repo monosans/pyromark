@@ -1,20 +1,20 @@
 # Performance
 
-Time to render [Rust's INSTALL.md](https://raw.githubusercontent.com/rust-lang/rust/refs/tags/1.82.0/INSTALL.md) to HTML 1000 times, on Python 3.14 and a GitHub Actions runner with an AMD EPYC 7763:
+Time to render [Rust's INSTALL.md](https://raw.githubusercontent.com/rust-lang/rust/refs/tags/1.82.0/INSTALL.md) to HTML 1000 times, on Python 3.15 and a GitHub Actions runner with an AMD EPYC 7763:
 
 | Library        | Version    | Written in | Seconds | Times slower than pyromark |
 | -------------- | ---------- | ---------- | ------- | -------------------------- |
-| markdown2      | 2.5.6      | Python     | 8.093   | 175                        |
-| marko          | 2.2.6      | Python     | 7.993   | 174                        |
-| markdown       | 3.11.4     | Python     | 5.996   | 130                        |
-| mistletoe      | 1.6.0      | Python     | 5.778   | 125                        |
-| markdown-it-py | 4.3.0      | Python     | 4.005   | 87                         |
-| mistune        | 3.4.0      | Python     | 3.869   | 84                         |
-| cmarkgfm       | 2025.10.22 | C          | 0.139   | 3.0                        |
-| comrak         | 0.0.16     | Rust       | 0.125   | 2.7                        |
-| pyromark       | 0.10.10    | Rust       | 0.046   | 1                          |
+| markdown2      | 2.5.6      | Python     | 8.098   | 173                        |
+| marko          | 2.2.6      | Python     | 7.619   | 162                        |
+| markdown       | 3.11.4     | Python     | 5.819   | 124                        |
+| mistletoe      | 1.6.0      | Python     | 5.605   | 120                        |
+| markdown-it-py | 4.3.0      | Python     | 3.834   | 82                         |
+| mistune        | 3.4.0      | Python     | 3.532   | 75                         |
+| cmarkgfm       | 2025.10.22 | C          | 0.138   | 3.0                        |
+| comrak         | 0.0.16     | Rust       | 0.123   | 2.6                        |
+| pyromark       | 0.10.10    | Rust       | 0.047   | 1                          |
 
-Each library ran once per round, in random order, for 30 rounds. The table shows medians. Each ratio is taken within a round, which limits how much changing load from other programs skews it. markdown-it-pyrs is left out: it has no wheels for Python 3.13 and newer, and a build from source crashes on 3.14.
+Each library ran once per round, in random order, for 30 rounds. The table shows medians. Each ratio is taken within a round, which limits how much changing load from other programs skews it. cmarkgfm has no wheels for Python 3.15 yet, so it was built from source. markdown-it-pyrs is left out: it has no wheels for Python 3.13 and newer, and a build from source crashes on 3.14.
 
 ```python
 # pip install cmarkgfm comrak markdown markdown2 markdown-it-py marko mistletoe mistune pyromark requests
