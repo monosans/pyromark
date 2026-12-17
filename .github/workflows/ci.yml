@@ -234,8 +234,8 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           rust-toolchain: beta
-      # html() and write_html() run up to twice as much faster when the compiler
-      # inlines into Render::next by its own rules, so it stays out of the profile.
+      # With Render::next in the profile, html() and write_html() gain about half
+      # as much, so it's left out.
       - if: ${{ matrix.pgo }}
         shell: bash
         env:
