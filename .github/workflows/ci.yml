@@ -278,7 +278,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rust-lang/book
-          ref: c976903459e37407cfa6964530ea3469957b3549
+          ref: c976903459e37407cfa6964530ea3469957b3549 # main
           path: pgo/book
           sparse-checkout: src
           persist-credentials: false

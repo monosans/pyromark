@@ -57,6 +57,17 @@
       "depNameTemplate": "docker.io/python",
       "datasourceTemplate": "docker",
       "autoReplaceStringTemplate": "\"Programming Language :: Python :: {{{currentValue}}}\",\n  \"Programming Language :: Python :: {{{newValue}}}\","
+    },
+    {
+      "customType": "regex",
+      "description": "The sources the PGO builds train on, pinned to a commit of the branch named after it",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": [
+        "repository: (?<depName>[\\w.-]+/[\\w.-]+)\\n +ref: (?<currentDigest>[0-9a-f]{40}) # (?<currentValue>\\S+)\\n"
+      ],
+      "packageNameTemplate": "https://github.com/{{{depName}}}",
+      "datasourceTemplate": "git-refs",
+      "depTypeTemplate": "pgo"
     }
   ],
   "dependencyDashboard": { "enabled": false },
@@ -90,9 +101,16 @@
     { "matchDepTypes": ["dependency-groups"], "matchManagers": ["pep621"], "automerge": true },
     { "matchManagers": ["github-actions", "pre-commit"], "automerge": true },
     {
-      "description": "git-refs gives a commit no release timestamp, so a cooldown would hold back every new commit of a git dependency (mimalloc) forever",
+      "description": "git-refs gives a commit no release timestamp, so a cooldown would hold back every new commit of a git dependency (mimalloc, the PGO training data) forever",
       "matchDatasources": ["git-refs"],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "A newer commit of the PGO training data changes little, and each update rebuilds every wheel, so it comes once a month and merges itself",
+      "matchDepTypes": ["pgo"],
+      "groupName": "PGO training data",
+      "schedule": ["* 0-3 1 * *"],
+      "automerge": true
     },
     {
       "description": "A new Python is reviewed by hand. A cooldown would count from the last rebuild of an image tag, which keeps part of the update out of the PR. A classifier can name a Python that is not out yet, which is not a reason to roll it back",
