@@ -485,7 +485,7 @@ jobs:
           CIBW_PLATFORM: ${{ matrix.platform }}
           CIBW_TEST_COMMAND: python -m pytest -p no:cacheprovider tests
           CIBW_TEST_GROUPS: test
-          CIBW_TEST_SOURCES: tests
+          CIBW_TEST_SOURCES: Cargo.toml README.md docs pyproject.toml tests
           CIBW_XBUILD_TOOLS: cargo rustc
           PIP_CONSTRAINT: ${{ runner.temp }}/constraints.txt
           RUSTUP_TOOLCHAIN: beta
@@ -632,32 +632,36 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: third-party-licenses
+      # The same settings as the job maturin generate-ci writes, read from the
+      # pinned Pyodide release. Older pyodide-build calls the platform version
+      # its ABI version.
       - id: config
         run: |
           pyodide() { uvx --exclude-newer '3 days' --from "pyodide-build==${PYODIDE_BUILD_VERSION}" pyodide "$@"; }
           pyodide xbuildenv install "${PYODIDE_VERSION}"
-          for key in emscripten_version pyodide_abi_version rust_toolchain rustflags; do
-            echo "${key}=$(pyodide config get "${key}")" >> "${GITHUB_OUTPUT}"
-          done
-          echo "python_version=$(pyodide config get python_version | cut -d . -f 1,2)" >> "${GITHUB_OUTPUT}"
+          {
+            echo "emscripten-version=$(pyodide config get emscripten_version)"
+            echo "python-version=$(pyodide config get python_version | cut -d . -f 1,2)"
+            echo "rust-toolchain=$(pyodide config get rust_toolchain)"
+            echo "platform-version=$(pyodide config get pyemscripten_platform_version 2>/dev/null \
+              || pyodide config get pyodide_abi_version)"
+          } >> "${GITHUB_OUTPUT}"
       - uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
         with:
-          version: ${{ steps.config.outputs.emscripten_version }}
+          version: ${{ steps.config.outputs.emscripten-version }}
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         env:
-          CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_RUSTFLAGS: ${{ steps.config.outputs.rustflags }}
-          MATURIN_PYEMSCRIPTEN_PLATFORM_VERSION: ${{ steps.config.outputs.pyodide_abi_version }}
+          MATURIN_PYEMSCRIPTEN_PLATFORM_VERSION: ${{ steps.config.outputs.platform-version }}
         with:
           maturin-version: 1.16.0
-          # Pyodide pins a Rust older than some lints in Cargo.toml, which the
-          # clippy job checks on beta, so this build lets it skip the ones it
-          # doesn't know.
-          args: --compatibility pypi --interpreter ${{ steps.config.outputs.python_version }} --out dist --release -- -Aunknown-lints
+          # Pyodide pins a Rust older than some lints in Cargo.toml, so lints
+          # only warn here. The clippy job checks them on beta.
+          args: --compatibility pypi --interpreter ${{ steps.config.outputs.python-version }} --out dist --release -- --cap-lints warn
           target: wasm32-unknown-emscripten
-          rust-toolchain: ${{ steps.config.outputs.rust_toolchain }}
+          rust-toolchain: ${{ steps.config.outputs.rust-toolchain }}
       # pyodide venv runs Pyodide on the host's CPython of the same version.
       - env:
-          PYTHON_VERSION: ${{ steps.config.outputs.python_version }}
+          PYTHON_VERSION: ${{ steps.config.outputs.python-version }}
         run: |
           uv export --no-default-groups --group test --no-emit-project --locked --output-file test-requirements.txt
           uvx --exclude-newer '3 days' --python "${PYTHON_VERSION}" --from "pyodide-build==${PYODIDE_BUILD_VERSION}" pyodide venv "${RUNNER_TEMP}/venv"

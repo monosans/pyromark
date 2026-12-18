@@ -419,6 +419,9 @@ def test_cli_still_reports_einval_from_the_output_file(
     assert not capsys.readouterr().out
 
 
+@pytest.mark.skipif(
+    sys.platform in {"android", "emscripten", "ios"}, reason="no subprocesses on this platform"
+)
 def test_python_m_pyromark_runs_the_cli(tmp_path: Path) -> None:
     file = tmp_path / "in.md"
     file.write_text("# Hello world", encoding="utf-8")
