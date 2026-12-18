@@ -11,7 +11,9 @@ import pyromark
 import pytest
 from pyromark.event import Event
 
-from tests.shared import ALL_OPTIONS, THREADS
+from tests.shared import ALL_OPTIONS, NEEDS_THREADS, THREADS
+
+pytestmark = NEEDS_THREADS
 
 SECTION = """\
 # Title
