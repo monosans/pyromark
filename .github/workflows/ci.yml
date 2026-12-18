@@ -645,13 +645,14 @@ jobs:
           version: ${{ steps.config.outputs.emscripten_version }}
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         env:
-          # Pyodide pins a Rust older than some lints in Cargo.toml, which the
-          # clippy job checks on beta.
-          CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_RUSTFLAGS: ${{ steps.config.outputs.rustflags }} -Aunknown-lints
+          CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_RUSTFLAGS: ${{ steps.config.outputs.rustflags }}
           MATURIN_PYEMSCRIPTEN_PLATFORM_VERSION: ${{ steps.config.outputs.pyodide_abi_version }}
         with:
           maturin-version: 1.16.0
-          args: --compatibility pypi --interpreter ${{ steps.config.outputs.python_version }} --out dist --release
+          # Pyodide pins a Rust older than some lints in Cargo.toml, which the
+          # clippy job checks on beta, so this build lets it skip the ones it
+          # doesn't know.
+          args: --compatibility pypi --interpreter ${{ steps.config.outputs.python_version }} --out dist --release -- -Aunknown-lints
           target: wasm32-unknown-emscripten
           rust-toolchain: ${{ steps.config.outputs.rust_toolchain }}
       # pyodide venv runs Pyodide on the host's CPython of the same version.
