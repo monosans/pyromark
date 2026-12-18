@@ -75,6 +75,7 @@
     "config:recommended",
     ":disableRateLimiting",
     ":pinDevDependencies",
+    "customManagers:githubActionsVersions",
     "helpers:pinGitHubActionDigests"
   ],
   "lockFileMaintenance": { "enabled": true, "schedule": ["at any time"] },
@@ -91,6 +92,11 @@
       "description": "Bump the maturin-action pin together with the build-system.requires cap, so a new major does not reach CI alone through automerge",
       "matchPackageNames": ["maturin"],
       "groupName": "maturin"
+    },
+    {
+      "description": "cargo-portable ships fixes faster than a cooldown would let the Armv6 wheels take them",
+      "matchPackageNames": ["messense/cargo-portable", "messense/setup-cargo-portable"],
+      "minimumReleaseAge": null
     },
     { "matchCurrentVersion": "!/^0/", "matchUpdateTypes": ["minor"], "automerge": true },
     {

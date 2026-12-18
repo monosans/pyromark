@@ -18,6 +18,9 @@ jobs:
     needs:
       - licenses
     runs-on: ${{ matrix.runner }}
+    env:
+      # renovate: datasource=github-releases depName=messense/cargo-portable extractVersion=^v(?<version>.+)$
+      CARGO_PORTABLE_VERSION: 0.7.3
     strategy:
       matrix:
         include:
@@ -96,6 +99,20 @@ jobs:
           # - target: arm-unknown-linux-musleabihf
           #   runner: ubuntu-26.04
           #   manylinux: musllinux_1_2
+          # Raspberry Pi OS on the Pi 1 and Zero. PyPI takes no manylinux tag
+          # for Armv6, so the wheel is linux_armv6l, linked by cargo-portable
+          # against glibc 2.17 instead of in a manylinux image. It trains and
+          # is tested on an Armv7 CPU, which runs Armv6 code, and pip there
+          # installs it only for the linux_armv6l platform it's asked for.
+          - target: arm-unknown-linux-gnueabihf
+            runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_31_armv7l
+            platform: linux/arm/v7
+            qemu: true
+            container: "off"
+            portable: arm-unknown-linux-gnueabihf.2.17
+            pip-platform: linux_armv6l
           - target: armv7-unknown-linux-gnueabihf
             runner: ubuntu-26.04
             pgo: true
@@ -271,6 +288,27 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: third-party-licenses
+      # clang false leaves the compiler to cargo-portable, which then uses the
+      # Clang it bundles instead of the runner's older one.
+      - if: ${{ matrix.portable }}
+        uses: messense/setup-cargo-portable@50060d1451cba7ab988ffee5b792d51bda57d1e9 # v1
+        with:
+          version: ${{ env.CARGO_PORTABLE_VERSION }}
+          clang: "false"
+      # maturin runs plain cargo, so cargo-portable hands it the C compiler and
+      # linker through the environment. The PATH it would extend only serves
+      # Autotools builds, which there are none of.
+      - if: ${{ matrix.portable }}
+        env:
+          PORTABLE_TARGET: ${{ matrix.portable }}
+          RUST_TARGET: ${{ matrix.target }}
+        run: |
+          rustup toolchain install beta --profile minimal --target "${RUST_TARGET}" --no-self-update
+          exports="$(cargo +beta portable env --target "${PORTABLE_TARGET}" | grep -v '^export PATH=')"
+          eval "${exports}"
+          sed 's/^export \([A-Za-z0-9_]*\)=.*/\1/' <<< "${exports}" | while read -r name; do
+            echo "${name}=${!name}"
+          done >> "${GITHUB_ENV}"
       # Profile-guided optimization: an instrumented wheel renders the Rust book
       # and records which code is hot, and every wheel of the target is compiled
       # with that profile. Linux wheels are trained in a container of their
@@ -313,9 +351,11 @@ jobs:
         env:
           PGO_IMAGE: ${{ matrix.image }}
           PGO_PLATFORM: ${{ matrix.platform }}
+          PIP_PLATFORM: ${{ matrix.pip-platform }}
         run: >-
           docker run --rm --platform "${PGO_PLATFORM}" --volume "${PWD}:/io:ro" --workdir /io
           --volume "${PWD}/pgo/profiles:/profiles" --env LLVM_PROFILE_FILE=/profiles/%p-%m.profraw
+          ${PIP_PLATFORM:+--env PIP_PLATFORM="${PIP_PLATFORM}" --env PIP_ONLY_BINARY=:all:}
           "${PGO_IMAGE}" sh -c '
           python=/opt/python/cp314-cp314/bin/python
           && "${python}" -m pip install --quiet --root-user-action=ignore --no-deps --no-index --find-links pgo --target /site pyromark
@@ -355,6 +395,7 @@ jobs:
       - if: ${{ matrix.image }}
         env:
           IMAGE: ${{ matrix.image }}
+          PIP_PLATFORM: ${{ matrix.pip-platform }}
           PLATFORM: ${{ matrix.platform }}
           # Docker 29.4.2 on the runners blocks socketcall, which the 32-bit
           # glibc in the i686 image resolves names with:
@@ -364,6 +405,8 @@ jobs:
           uv export --no-default-groups --group test --no-emit-project --locked
           --output-file test-requirements.txt
           && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"}
+          ${PIP_PLATFORM:+--env PIP_PLATFORM="${PIP_PLATFORM}" --env PIP_ONLY_BINARY=:all:
+          --env PIP_TARGET=/site --env PYTHONPATH=/site}
           --volume "${PWD}:/io:ro" --workdir /io "${IMAGE}" sh -c '
           /opt/python/cp314-cp314/bin/python -m venv /venv
           && /venv/bin/pip install --quiet --require-hashes --requirement test-requirements.txt
@@ -378,10 +421,12 @@ jobs:
     if: ${{ always() && github.event_name == 'pull_request' }}
     needs:
       - build
+      - cibuildwheel
       - clippy
       - docs-build
       - licenses
       - pre-commit
+      - pyodide
       - pytest
       - release-guard
       - rustfmt
@@ -391,6 +436,65 @@ jobs:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
         with:
           jobs: ${{ toJSON(needs) }}
+  # Android and iOS wheels, which cibuildwheel tests in an emulator or a
+  # simulator of the runner's architecture. They go without PGO, since the
+  # profiles would have to come back out of the emulator or the simulator.
+  cibuildwheel:
+    needs:
+      - licenses
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - id: android
+            runner: ubuntu-26.04
+            platform: android
+            archs: arm64_v8a x86_64
+            targets: aarch64-linux-android,x86_64-linux-android
+          - id: ios
+            runner: macos-26
+            platform: ios
+            archs: arm64_iphoneos arm64_iphonesimulator
+            targets: aarch64-apple-ios,aarch64-apple-ios-sim
+          - id: ios-x86_64-simulator
+            runner: macos-26-intel
+            platform: ios
+            archs: x86_64_iphonesimulator
+            targets: x86_64-apple-ios
+      fail-fast: false
+    env:
+      # renovate: datasource=pypi depName=maturin
+      MATURIN_VERSION: 1.16.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: third-party-licenses
+      # The wheels build from build-system.requires, which would take the
+      # newest maturin, so the constraint holds it to the pinned one.
+      - env:
+          RUST_TARGETS: ${{ matrix.targets }}
+        run: |
+          rustup toolchain install beta --profile minimal --target "${RUST_TARGETS}" --no-self-update
+          echo "maturin==${MATURIN_VERSION}" > "${RUNNER_TEMP}/constraints.txt"
+      - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+        env:
+          CIBW_ARCHS: ${{ matrix.archs }}
+          CIBW_PLATFORM: ${{ matrix.platform }}
+          CIBW_TEST_COMMAND: python -m pytest -p no:cacheprovider tests
+          CIBW_TEST_GROUPS: test
+          CIBW_TEST_SOURCES: tests
+          CIBW_XBUILD_TOOLS: cargo rustc
+          PIP_CONSTRAINT: ${{ runner.temp }}/constraints.txt
+          RUSTUP_TOOLCHAIN: beta
+        with:
+          output-dir: dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheels-${{ matrix.id }}
+          path: dist
   clippy:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-26.04
@@ -506,6 +610,61 @@ jobs:
           NPM_CONFIG_MIN_RELEASE_AGE: "3" # days
           RUFF_OUTPUT_FORMAT: github
           UV_EXCLUDE_NEWER: 3 days
+  # The wheel for Pyodide, built with the Emscripten, Rust nightly and flags of
+  # the Pyodide release, and tested in it. Rust ships no profiler runtime for
+  # Emscripten, so it goes without PGO.
+  pyodide:
+    needs:
+      - licenses
+    runs-on: ubuntu-26.04
+    env:
+      # renovate: datasource=pypi depName=pyodide-build
+      PYODIDE_BUILD_VERSION: 0.39.4
+      # renovate: datasource=github-releases depName=pyodide/pyodide
+      PYODIDE_VERSION: 314.0.8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: third-party-licenses
+      - id: config
+        run: |
+          pyodide() { uvx --exclude-newer '3 days' --from "pyodide-build==${PYODIDE_BUILD_VERSION}" pyodide "$@"; }
+          pyodide xbuildenv install "${PYODIDE_VERSION}"
+          for key in emscripten_version pyodide_abi_version rust_toolchain rustflags; do
+            echo "${key}=$(pyodide config get "${key}")" >> "${GITHUB_OUTPUT}"
+          done
+          echo "python_version=$(pyodide config get python_version | cut -d . -f 1,2)" >> "${GITHUB_OUTPUT}"
+      - uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          version: ${{ steps.config.outputs.emscripten_version }}
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_RUSTFLAGS: ${{ steps.config.outputs.rustflags }}
+          MATURIN_PYEMSCRIPTEN_PLATFORM_VERSION: ${{ steps.config.outputs.pyodide_abi_version }}
+        with:
+          maturin-version: 1.16.0
+          args: --compatibility pypi --interpreter ${{ steps.config.outputs.python_version }} --out dist --release
+          target: wasm32-unknown-emscripten
+          rust-toolchain: ${{ steps.config.outputs.rust_toolchain }}
+      # pyodide venv runs Pyodide on the host's CPython of the same version.
+      - env:
+          PYTHON_VERSION: ${{ steps.config.outputs.python_version }}
+        run: |
+          uv export --no-default-groups --group test --no-emit-project --locked --output-file test-requirements.txt
+          uvx --exclude-newer '3 days' --python "${PYTHON_VERSION}" --from "pyodide-build==${PYODIDE_BUILD_VERSION}" pyodide venv "${RUNNER_TEMP}/venv"
+          "${RUNNER_TEMP}/venv/bin/pip" install --quiet --require-hashes --requirement test-requirements.txt
+          "${RUNNER_TEMP}/venv/bin/pip" install --quiet --no-deps --no-index --find-links dist pyromark
+          "${RUNNER_TEMP}/venv/bin/python" -m pytest -p no:cacheprovider
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheels-wasm32-unknown-emscripten
+          path: dist
   pytest:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     needs:
@@ -578,6 +737,8 @@ jobs:
     if: ${{ github.repository_owner == 'monosans' && startsWith(github.ref, 'refs/tags/') }}
     needs:
       - build
+      - cibuildwheel
+      - pyodide
       - release-guard
       - sdist
     permissions:
