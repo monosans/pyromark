@@ -633,13 +633,15 @@ jobs:
         with:
           name: third-party-licenses
       # The same settings as the job maturin generate-ci writes, read from the
-      # pinned Pyodide release. Older pyodide-build calls the platform version
-      # its ABI version.
+      # pinned Pyodide release, plus its C flags for Oniguruma, which a side
+      # module needs position-independent. Older pyodide-build calls the
+      # platform version its ABI version.
       - id: config
         run: |
           pyodide() { uvx --exclude-newer '3 days' --from "pyodide-build==${PYODIDE_BUILD_VERSION}" pyodide "$@"; }
           pyodide xbuildenv install "${PYODIDE_VERSION}"
           {
+            echo "cflags=$(pyodide config get cflags)"
             echo "emscripten-version=$(pyodide config get emscripten_version)"
             echo "python-version=$(pyodide config get python_version | cut -d . -f 1,2)"
             echo "rust-toolchain=$(pyodide config get rust_toolchain)"
@@ -651,6 +653,7 @@ jobs:
           version: ${{ steps.config.outputs.emscripten-version }}
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         env:
+          CFLAGS_wasm32_unknown_emscripten: ${{ steps.config.outputs.cflags }}
           MATURIN_PYEMSCRIPTEN_PLATFORM_VERSION: ${{ steps.config.outputs.platform-version }}
         with:
           maturin-version: 1.16.0
