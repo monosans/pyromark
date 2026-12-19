@@ -183,9 +183,9 @@ jobs:
             container: "off"
             portable: riscv64gc-unknown-linux-musl
             manylinux: musllinux_1_2
-          # - target: loongarch64-unknown-linux-gnu
-          #   runner: ubuntu-26.04
-          #   manylinux: "2_36"
+          - target: loongarch64-unknown-linux-gnu
+            runner: ubuntu-26.04
+            manylinux: "2_36"
           # - target: loongarch64-unknown-linux-musl
           #   runner: ubuntu-26.04
           #   manylinux: musllinux_1_2
