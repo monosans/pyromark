@@ -21,49 +21,42 @@ jobs:
     env:
       # renovate: datasource=github-releases depName=messense/cargo-portable extractVersion=^v(?<version>.+)$
       CARGO_PORTABLE_VERSION: 0.7.3
+      CARGO_PORTABLE_TARGET: ${{ matrix.portable }}
     strategy:
       matrix:
         include:
+          # Linux wheels get their C compiler and linker from cargo-portable:
+          # Clang on the LLVM of rustc, which reads the same PGO profiles, and
+          # glibc 2.17 stubs, so one wheel covers every glibc release the
+          # target has. Targets with PyPy build in a manylinux image of their
+          # architecture, which has every PyPy ABI; the others build on the
+          # runner.
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_28_x86_64
             platform: linux/amd64
+            container: quay.io/pypa/manylinux_2_28_x86_64
+            portable: x86_64-unknown-linux-gnu.2.17
             manylinux: "2_17"
-            pypy: pypy3.11 pypy3.12
-          - target: x86_64-unknown-linux-gnu
-            runner: ubuntu-26.04
-            pgo: true
-            image: quay.io/pypa/manylinux_2_28_x86_64
-            platform: linux/amd64
-            manylinux: "2_28"
-            pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
-          # - target: x86_64-unknown-linux-gnu
-          #   runner: ubuntu-26.04
-          #   manylinux: "2_34"
+            pypy: /opt/python/pp311-pypy311_pp73/bin/python /opt/python/pp311-pypy311_pp80/bin/python /opt/python/pp312-pypy312_pp80/bin/python /opt/python/pp312-pypy312_pp81/bin/python
           - target: x86_64-unknown-linux-musl
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/musllinux_1_2_x86_64
             platform: linux/amd64
+            container: "off"
+            portable: x86_64-unknown-linux-musl
             manylinux: musllinux_1_2
           - target: i686-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_28_i686
             platform: linux/386
+            container: quay.io/pypa/manylinux_2_28_i686
+            portable: i686-unknown-linux-gnu.2.17
             manylinux: "2_17"
-            pypy: pypy3.11 pypy3.12
-            # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
-            # in the 32-bit manylinux images.
-            docker-options: --security-opt seccomp=unconfined
-          - target: i686-unknown-linux-gnu
-            runner: ubuntu-26.04
-            pgo: true
-            image: quay.io/pypa/manylinux_2_28_i686
-            platform: linux/386
-            manylinux: "2_28"
-            pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
+            pypy: /opt/python/pp311-pypy311_pp73/bin/python /opt/python/pp311-pypy311_pp80/bin/python /opt/python/pp312-pypy312_pp80/bin/python /opt/python/pp312-pypy312_pp81/bin/python
             # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
             # in the 32-bit manylinux images.
             docker-options: --security-opt seccomp=unconfined
@@ -71,39 +64,33 @@ jobs:
             runner: ubuntu-26.04
             image: quay.io/pypa/musllinux_1_2_i686
             platform: linux/386
+            container: "off"
+            portable: i686-unknown-linux-musl
             manylinux: musllinux_1_2
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-26.04-arm
             pgo: true
             image: quay.io/pypa/manylinux_2_28_aarch64
             platform: linux/arm64
+            container: quay.io/pypa/manylinux_2_28_aarch64
+            portable: aarch64-unknown-linux-gnu.2.17
             manylinux: "2_17"
-            pypy: pypy3.11 pypy3.12
-          - target: aarch64-unknown-linux-gnu
-            runner: ubuntu-26.04-arm
-            pgo: true
-            image: quay.io/pypa/manylinux_2_28_aarch64
-            platform: linux/arm64
-            manylinux: "2_28"
-            pypy: /opt/python/pp311-pypy311_pp80/bin/python pypy3.12
-          # - target: aarch64-unknown-linux-gnu
-          #   runner: ubuntu-26.04-arm
-          #   manylinux: "2_34"
+            pypy: /opt/python/pp311-pypy311_pp73/bin/python /opt/python/pp311-pypy311_pp80/bin/python /opt/python/pp312-pypy312_pp80/bin/python /opt/python/pp312-pypy312_pp81/bin/python
           - target: aarch64-unknown-linux-musl
-            runner: ubuntu-26.04
+            runner: ubuntu-26.04-arm
             pgo: true
             image: quay.io/pypa/musllinux_1_2_aarch64
             platform: linux/arm64
-            qemu: true
+            container: "off"
+            portable: aarch64-unknown-linux-musl
             manylinux: musllinux_1_2
           # - target: arm-unknown-linux-musleabihf
           #   runner: ubuntu-26.04
           #   manylinux: musllinux_1_2
           # Raspberry Pi OS on the Pi 1 and Zero. PyPI takes no manylinux tag
-          # for Armv6, so the wheel is linux_armv6l, linked by cargo-portable
-          # against glibc 2.17 instead of in a manylinux image. It trains and
-          # is tested on an Armv7 CPU, which runs Armv6 code, and pip there
-          # installs it only for the linux_armv6l platform it's asked for.
+          # for Armv6, so the wheel is linux_armv6l. It trains and is tested on
+          # an Armv7 CPU, which runs Armv6 code, and pip there installs it only
+          # for the linux_armv6l platform it's asked for.
           - target: arm-unknown-linux-gnueabihf
             runner: ubuntu-26.04
             pgo: true
@@ -119,20 +106,19 @@ jobs:
             image: quay.io/pypa/manylinux_2_31_armv7l
             platform: linux/arm/v7
             qemu: true
+            container: "off"
+            portable: armv7-unknown-linux-gnueabihf.2.17
             manylinux: "2_17"
-          - target: armv7-unknown-linux-gnueabihf
-            runner: ubuntu-26.04
-            pgo: true
-            image: quay.io/pypa/manylinux_2_31_armv7l
-            platform: linux/arm/v7
-            qemu: true
-            manylinux: "2_28"
           - target: armv7-unknown-linux-musleabihf
             runner: ubuntu-26.04
             image: quay.io/pypa/musllinux_1_2_armv7l
             platform: linux/arm/v7
             qemu: true
+            container: "off"
+            portable: armv7-unknown-linux-musleabihf
             manylinux: musllinux_1_2
+          # cargo-portable can't link big-endian PowerPC64, whose ELFv1 ABI lld
+          # lacks, so it builds in maturin's cross image with GCC.
           - target: powerpc64-unknown-linux-gnu
             runner: ubuntu-26.04
             manylinux: "2_17"
@@ -142,20 +128,17 @@ jobs:
             image: quay.io/pypa/manylinux_2_28_ppc64le
             platform: linux/ppc64le
             qemu: true
+            container: "off"
+            portable: powerpc64le-unknown-linux-gnu.2.17
             manylinux: "2_17"
-          - target: powerpc64le-unknown-linux-gnu
-            runner: ubuntu-26.04
-            pgo: true
-            image: quay.io/pypa/manylinux_2_28_ppc64le
-            platform: linux/ppc64le
-            qemu: true
-            manylinux: "2_28"
           - target: powerpc64le-unknown-linux-musl
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/musllinux_1_2_ppc64le
             platform: linux/ppc64le
             qemu: true
+            container: "off"
+            portable: powerpc64le-unknown-linux-musl
             manylinux: musllinux_1_2
           - target: s390x-unknown-linux-gnu
             runner: ubuntu-26.04
@@ -163,37 +146,27 @@ jobs:
             image: quay.io/pypa/manylinux_2_28_s390x
             platform: linux/s390x
             qemu: true
+            container: "off"
+            portable: s390x-unknown-linux-gnu.2.17
             manylinux: "2_17"
-          - target: s390x-unknown-linux-gnu
-            runner: ubuntu-26.04
-            pgo: true
-            image: quay.io/pypa/manylinux_2_28_s390x
-            platform: linux/s390x
-            qemu: true
-            manylinux: "2_28"
+          # Rust needs glibc 2.29 on RISC-V.
           - target: riscv64gc-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_39_riscv64
             platform: linux/riscv64
             qemu: true
-            manylinux: "2_31"
-          - target: riscv64gc-unknown-linux-gnu
-            runner: ubuntu-26.04
-            pgo: true
-            image: quay.io/pypa/manylinux_2_39_riscv64
-            platform: linux/riscv64
-            qemu: true
-            manylinux: "2_39"
-            # maturin-action defaults to the native riscv64 pypa image here,
-            # which cannot run on an x86_64 runner.
-            container: ghcr.io/rust-cross/manylinux_2_39-cross:riscv64
+            container: "off"
+            portable: riscv64gc-unknown-linux-gnu.2.29
+            manylinux: "2_29"
           - target: riscv64gc-unknown-linux-musl
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/musllinux_1_2_riscv64
             platform: linux/riscv64
             qemu: true
+            container: "off"
+            portable: riscv64gc-unknown-linux-musl
             manylinux: musllinux_1_2
           # - target: loongarch64-unknown-linux-gnu
           #   runner: ubuntu-26.04
@@ -290,21 +263,20 @@ jobs:
           name: third-party-licenses
       # clang false leaves the compiler to cargo-portable, which then uses the
       # Clang it bundles instead of the runner's older one.
-      - if: ${{ matrix.portable }}
+      - if: ${{ matrix.portable && matrix.container == 'off' }}
         uses: messense/setup-cargo-portable@50060d1451cba7ab988ffee5b792d51bda57d1e9 # v1
         with:
           version: ${{ env.CARGO_PORTABLE_VERSION }}
           clang: "false"
       # maturin runs plain cargo, so cargo-portable hands it the C compiler and
-      # linker through the environment. The PATH it would extend only serves
-      # Autotools builds, which there are none of.
-      - if: ${{ matrix.portable }}
+      # linker through the environment.
+      - if: ${{ matrix.portable && matrix.container == 'off' }}
         env:
-          PORTABLE_TARGET: ${{ matrix.portable }}
           RUST_TARGET: ${{ matrix.target }}
+          RUSTUP_TOOLCHAIN: beta
         run: |
           rustup toolchain install beta --profile minimal --target "${RUST_TARGET}" --no-self-update
-          exports="$(cargo +beta portable env --target "${PORTABLE_TARGET}" | grep -v '^export PATH=')"
+          exports="$(.github/scripts/cargo_portable_env.sh)"
           eval "${exports}"
           sed 's/^export \([A-Za-z0-9_]*\)=.*/\1/' <<< "${exports}" | while read -r name; do
             echo "${name}=${!name}"
@@ -329,6 +301,12 @@ jobs:
       # without them.
       - if: ${{ matrix.pgo && runner.os == 'macOS' }}
         run: echo "CFLAGS=-fno-profile-generate -fno-profile-use" >> "${GITHUB_ENV}"
+      # cargo-portable's Clang can, so Oniguruma and mimalloc get the profile
+      # too, which renders highlighted code 2-3% faster.
+      - if: ${{ matrix.pgo && matrix.portable }}
+        env:
+          RUST_TARGET: ${{ matrix.target }}
+        run: echo "CFLAGS_${RUST_TARGET//-/_}=-fprofile-generate" >> "${GITHUB_ENV}"
       - if: ${{ matrix.pgo }}
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         env:
@@ -342,6 +320,7 @@ jobs:
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
           docker-options: ${{ matrix.docker-options }}
+          before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'eval "$(.github/scripts/cargo_portable_env.sh)"' || '' }}
           rust-toolchain: beta
       - if: ${{ matrix.qemu }}
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
@@ -371,23 +350,29 @@ jobs:
       # as much, so it's left out.
       - if: ${{ matrix.pgo }}
         shell: bash
+        env:
+          PORTABLE: ${{ matrix.portable }}
+          RUST_TARGET: ${{ matrix.target }}
         run: |
           rustup toolchain install beta --profile minimal --component llvm-tools --no-self-update
           "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function=6Render --output pgo/pyromark.profdata pgo/profiles/*.profraw
           echo "RUSTFLAGS=-Cprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
+          if [[ -n "${PORTABLE}" ]]; then
+            echo "CFLAGS_${RUST_TARGET//-/_}=-fprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
+          fi
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           # Without a pin maturin-action takes the newest maturin that
           # build-system.requires allows, bypassing Renovate's cooldown.
           maturin-version: 1.16.0
-          # matrix.pypy lists the PyPy interpreters to build for. In the
-          # manylinux 2_28 images, pypy3.11 is PyPy 7.3 (pp73), already built in
-          # 2_17, so PyPy 3.11 8.0 (pp80) is passed by path.
+          # matrix.pypy lists the PyPy interpreters to build for: by name where
+          # uv installs them, by path to each ABI in the manylinux images.
           args: --compatibility pypi --interpreter '${{ format('3.11 3.12 3.13 3.14 3.14t 3.15 3.15t{0}', matrix.pypy && format(' {0}', matrix.pypy) || '') }}' --out dist --release
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
           docker-options: ${{ matrix.docker-options }}
+          before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'eval "$(.github/scripts/cargo_portable_env.sh)"' || '' }}
           rust-toolchain: beta
       # Linux targets with an image test their CPython 3.14 wheel on their own
       # architecture, under QEMU where it isn't the runner's, with the test
