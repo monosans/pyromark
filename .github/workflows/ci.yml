@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       # renovate: datasource=github-releases depName=messense/cargo-portable extractVersion=^v(?<version>.+)$
-      CARGO_PORTABLE_VERSION: 0.8.0
+      CARGO_PORTABLE_VERSION: 0.8.1
       CARGO_PORTABLE_TARGET: ${{ matrix.portable }}
     strategy:
       matrix:
@@ -152,16 +152,14 @@ jobs:
             container: "off"
             portable: powerpc64le-unknown-linux-musl
             manylinux: musllinux_1_2
-          # rustup's s390x profiler runtime registers its constructor in .ctors,
-          # which rust-lld doesn't run, so a cargo-portable build there writes
-          # no profile (https://github.com/messense/cargo-portable/pull/59).
-          # s390x builds with GCC in maturin's manylinux2014 image instead.
           - target: s390x-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_28_s390x
             platform: linux/s390x
             qemu: true
+            container: "off"
+            portable: s390x-unknown-linux-gnu.2.17
             manylinux: "2_17"
           # Rust needs glibc 2.29 on RISC-V, and auditwheel's lowest policy
           # there is manylinux_2_31.
