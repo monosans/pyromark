@@ -28,9 +28,9 @@ jobs:
           # Linux wheels get their C compiler and linker from cargo-portable:
           # Clang on the LLVM of rustc, which reads the same PGO profiles, and
           # glibc 2.17 stubs, so one wheel covers every glibc release the
-          # target has. Targets with PyPy build in a manylinux image of their
-          # architecture, which has every PyPy ABI; the others build on the
-          # runner.
+          # target has. x86_64 and aarch64 build in the manylinux_2_28 image of
+          # their architecture, which has every PyPy ABI; the others build on
+          # the runner.
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
@@ -48,15 +48,27 @@ jobs:
             container: "off"
             portable: x86_64-unknown-linux-musl
             manylinux: musllinux_1_2
+          # cargo-portable bundles no Clang for 32-bit hosts, so i686 builds
+          # with GCC in maturin's manylinux2014 image, and the PyPy ABIs only
+          # the manylinux_2_28 image has are built there.
           - target: i686-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_28_i686
             platform: linux/386
-            container: quay.io/pypa/manylinux_2_28_i686
-            portable: i686-unknown-linux-gnu.2.17
             manylinux: "2_17"
-            pypy: /opt/python/pp311-pypy311_pp73/bin/python /opt/python/pp311-pypy311_pp80/bin/python /opt/python/pp312-pypy312_pp80/bin/python /opt/python/pp312-pypy312_pp81/bin/python
+            pypy: pypy3.11 pypy3.12
+            # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
+            # in the 32-bit manylinux images.
+            docker-options: --security-opt seccomp=unconfined
+          - target: i686-unknown-linux-gnu
+            runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/manylinux_2_28_i686
+            platform: linux/386
+            manylinux: "2_28"
+            pypy: /opt/python/pp311-pypy311_pp80/bin/python /opt/python/pp312-pypy312_pp81/bin/python
+            pypy-only: true
             # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
             # in the 32-bit manylinux images.
             docker-options: --security-opt seccomp=unconfined
@@ -320,7 +332,7 @@ jobs:
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
           docker-options: ${{ matrix.docker-options }}
-          before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'eval "$(.github/scripts/cargo_portable_env.sh)"' || '' }}
+          before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'exports="$(.github/scripts/cargo_portable_env.sh)" || exit 1; eval "${exports}"' || '' }}
           rust-toolchain: beta
       - if: ${{ matrix.qemu }}
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
@@ -366,13 +378,14 @@ jobs:
           # build-system.requires allows, bypassing Renovate's cooldown.
           maturin-version: 1.16.0
           # matrix.pypy lists the PyPy interpreters to build for: by name where
-          # uv installs them, by path to each ABI in the manylinux images.
-          args: --compatibility pypi --interpreter '${{ format('3.11 3.12 3.13 3.14 3.14t 3.15 3.15t{0}', matrix.pypy && format(' {0}', matrix.pypy) || '') }}' --out dist --release
+          # uv or the image has one of them, by path to each ABI in the
+          # manylinux_2_28 images. matrix.pypy-only builds just those.
+          args: --compatibility pypi --interpreter '${{ matrix.pypy-only && matrix.pypy || format('3.11 3.12 3.13 3.14 3.14t 3.15 3.15t{0}', matrix.pypy && format(' {0}', matrix.pypy) || '') }}' --out dist --release
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
           docker-options: ${{ matrix.docker-options }}
-          before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'eval "$(.github/scripts/cargo_portable_env.sh)"' || '' }}
+          before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'exports="$(.github/scripts/cargo_portable_env.sh)" || exit 1; eval "${exports}"' || '' }}
           rust-toolchain: beta
       # Linux targets with an image test their CPython 3.14 wheel on their own
       # architecture, under QEMU where it isn't the runner's, with the test
