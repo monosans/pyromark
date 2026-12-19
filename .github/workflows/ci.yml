@@ -152,8 +152,10 @@ jobs:
             container: "off"
             portable: powerpc64le-unknown-linux-musl
             manylinux: musllinux_1_2
-          # Built with cargo-portable, the instrumented s390x wheel writes no
-          # profile, so s390x builds with GCC in maturin's manylinux2014 image.
+          # rustup's s390x profiler runtime registers its constructor in .ctors,
+          # which rust-lld doesn't run, so a cargo-portable build there writes
+          # no profile (https://github.com/messense/cargo-portable/pull/59).
+          # s390x builds with GCC in maturin's manylinux2014 image instead.
           - target: s390x-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
