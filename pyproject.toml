@@ -22,11 +22,14 @@ keywords = [
 ]
 classifiers = [
   "Environment :: Console",
+  "Environment :: WebAssembly :: Emscripten",
   "Intended Audience :: Developers",
   "Natural Language :: English",
+  "Operating System :: Android",
   "Operating System :: MacOS",
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX :: Linux",
+  "Operating System :: iOS",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.11",
