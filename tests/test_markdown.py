@@ -7,7 +7,14 @@ import pyromark
 import pytest
 from pyromark.event import BrokenLink
 
-from tests.shared import CODE_BLOCKS, RENDERS_PER_THREAD, TABLE, THREADS, render_on_threads
+from tests.shared import (
+    CODE_BLOCKS,
+    NEEDS_THREADS,
+    RENDERS_PER_THREAD,
+    TABLE,
+    THREADS,
+    render_on_threads,
+)
 
 
 def test_markdown_options_and_broken_link_callback() -> None:
@@ -97,6 +104,7 @@ def test_markdown_settings_are_reusable() -> None:
     assert events == tuple(pyromark.events(CONFIG_DOC, options=pyromark.Options.ENABLE_TABLES))
 
 
+@NEEDS_THREADS
 def test_markdown_is_safe_to_share_between_threads() -> None:
     def broken(_broken_link: BrokenLink) -> tuple[str, str]:
         return "/u", "t"

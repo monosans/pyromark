@@ -17,6 +17,9 @@ CPYTHON_ONLY = pytest.mark.skipif(
     sys.implementation.name != "cpython", reason="relies on CPython internals"
 )
 
+# Pyodide runs Python on Emscripten, which has no threads.
+NEEDS_THREADS = pytest.mark.skipif(sys.platform == "emscripten", reason="no threads")
+
 TABLE = """\
 | foo | bar |
 | --- | --- |

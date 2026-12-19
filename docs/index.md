@@ -26,7 +26,7 @@ A CommonMark-compliant Markdown pull parser for Python, built on the [pulldown-c
     pip install -U pyromark
     ```
 
-Python 3.11+ on Linux, macOS and Windows, including PyPy and free-threaded builds.
+Python 3.11+ on Linux, macOS and Windows, including PyPy and free-threaded builds. Python 3.13+ on Android and iOS, and Python 3.14 in Pyodide.
 
 ## Quick start
 

@@ -15,7 +15,7 @@ import pyromark._options
 import pyromark.event
 import pytest
 
-from tests.shared import CPYTHON_ONLY
+from tests.shared import CPYTHON_ONLY, NEEDS_THREADS
 
 if sys.version_info >= (3, 13):  # pragma: >=3.13 cover
     from typing import get_type_hints
@@ -25,7 +25,13 @@ else:  # pragma: <3.13 cover
 ROOT = Path(__file__).parent.parent
 
 # performance.md is left out: its benchmark needs the other parsers.
-PAGES = ("README.md", "docs/index.md", "docs/guide.md", "docs/events.md")
+# The guide shares a parser between threads.
+PAGES = (
+    "README.md",
+    "docs/index.md",
+    pytest.param("docs/guide.md", marks=NEEDS_THREADS),
+    "docs/events.md",
+)
 
 
 def _python_blocks(source: str) -> list[str]:
