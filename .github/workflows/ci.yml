@@ -530,7 +530,7 @@ jobs:
           enable-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: wheels-x86_64-unknown-linux-gnu-2_28
+          name: wheels-x86_64-unknown-linux-gnu-2_17
           path: dist
       - run: uv sync --group docs --no-group dev --no-install-project --locked
       - run: uv pip install --no-index --find-links dist pyromark
@@ -699,16 +699,14 @@ jobs:
           - runner: macos-26
             wheels: aarch64-apple-darwin-auto
           - runner: ubuntu-26.04
-            wheels: x86_64-unknown-linux-gnu-2_28
+            wheels: x86_64-unknown-linux-gnu-2_17
           - runner: windows-2025
             wheels: x86_64-pc-windows-msvc-auto
           - python-version: pypy3.12
             runner: macos-26
             wheels: aarch64-apple-darwin-auto
-          # The manylinux 2_17 images have no PyPy 3.12, so maturin builds
-          # this wheel from its bundled sysconfig instead of an interpreter.
-          # That sysconfig is PyPy 8.0 (pp80), and uv's Python 3.12.14 is the
-          # PyPy 8.0 build.
+          # Linux also ships a wheel for PyPy 3.12 on PyPy 8.0 (pp80), which
+          # uv's PyPy 3.12.14 is.
           - python-version: pypy3.12.14
             runner: ubuntu-26.04
             wheels: x86_64-unknown-linux-gnu-2_17
