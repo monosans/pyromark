@@ -98,6 +98,12 @@
       "matchPackageNames": ["messense/cargo-portable"],
       "minimumReleaseAge": null
     },
+    {
+      "description": "CI installs a -monosans.N prerelease from my fork while messense has not released the fixes yet. It is not among messense's releases, which must not roll it back, and strict semver orders it before messense's release of the same version",
+      "matchPackageNames": ["messense/cargo-portable"],
+      "versioning": "semver",
+      "rollbackPrs": false
+    },
     { "matchCurrentVersion": "!/^0/", "matchUpdateTypes": ["minor"], "automerge": true },
     {
       "description": "Patch, digest, lock file and replacement updates merge themselves once CI passes. digest is the git rev of mimalloc, which the musl wheel builds compile",
