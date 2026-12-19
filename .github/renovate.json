@@ -94,8 +94,8 @@
       "groupName": "maturin"
     },
     {
-      "description": "cargo-portable ships fixes faster than a cooldown would let the Armv6 wheels take them",
-      "matchPackageNames": ["messense/cargo-portable", "messense/setup-cargo-portable"],
+      "description": "cargo-portable ships fixes faster than a cooldown would let the Linux wheels take them",
+      "matchPackageNames": ["messense/cargo-portable"],
       "minimumReleaseAge": null
     },
     { "matchCurrentVersion": "!/^0/", "matchUpdateTypes": ["minor"], "automerge": true },
