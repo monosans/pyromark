@@ -395,22 +395,25 @@ jobs:
       - if: ${{ matrix.image }}
         env:
           IMAGE: ${{ matrix.image }}
-          PIP_PLATFORM: ${{ matrix.pip-platform }}
           PLATFORM: ${{ matrix.platform }}
           # Docker 29.4.2 on the runners blocks socketcall, which the 32-bit
           # glibc in the i686 image resolves names with:
           # https://github.com/moby/moby/issues/52506
           SECCOMP: ${{ matrix.target == 'i686-unknown-linux-gnu' && 'seccomp=unconfined' || '' }}
+          # Only the wheel is installed for another platform. The test
+          # dependencies come for the container's own, which some of them
+          # have no linux_armv6l wheels for.
+          WHEEL_PLATFORM: ${{ matrix.pip-platform }}
         run: >-
           uv export --no-default-groups --group test --no-emit-project --locked
           --output-file test-requirements.txt
           && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"}
-          ${PIP_PLATFORM:+--env PIP_PLATFORM="${PIP_PLATFORM}" --env PIP_ONLY_BINARY=:all:
-          --env PIP_TARGET=/site --env PYTHONPATH=/site}
+          ${WHEEL_PLATFORM:+--env WHEEL_PLATFORM="${WHEEL_PLATFORM}" --env PYTHONPATH=/site}
           --volume "${PWD}:/io:ro" --workdir /io "${IMAGE}" sh -c '
           /opt/python/cp314-cp314/bin/python -m venv /venv
           && /venv/bin/pip install --quiet --require-hashes --requirement test-requirements.txt
-          && /venv/bin/pip install --quiet --no-deps --no-index --find-links dist pyromark
+          && /venv/bin/pip install --quiet --no-deps --no-index --find-links dist
+          ${WHEEL_PLATFORM:+--platform "${WHEEL_PLATFORM}" --only-binary :all: --target /site} pyromark
           && /venv/bin/python -m pytest -p no:cacheprovider'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
