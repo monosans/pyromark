@@ -15,7 +15,7 @@ import pytest
 from pyromark.event import BrokenLink, Event, Range
 from typing_extensions import is_typeddict
 
-from tests.shared import ALL_OPTIONS, CPYTHON_ONLY, EVENTS_TESTDATA, NON_ASCII_DOC
+from tests.shared import ALL_OPTIONS, CPYTHON_ONLY, EVENTS_TESTDATA, NEEDS_THREADS, NON_ASCII_DOC
 
 if sys.version_info >= (3, 13):  # pragma: >=3.13 cover
     from typing import get_type_hints
@@ -273,6 +273,7 @@ def test_lone_surrogate_is_rejected(call: Callable[[str], object]) -> None:
         call("a\ud800b")
 
 
+@NEEDS_THREADS
 def test_racing_one_iterator_loses_nothing() -> None:
     markdown = "# H\n\ntext *a* [missing] `c`\n\n> q\n\n" * 40
     total = sum(1 for _ in pyromark.events(markdown))

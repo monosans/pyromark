@@ -68,14 +68,14 @@ pyromark README.md --enable-tables --highlight inspired-github -o out.html
 
 ## Performance
 
-2.6x faster than [cmarkgfm](https://pypi.org/project/cmarkgfm/) (C) and [comrak](https://pypi.org/project/comrak/) (Rust).
-86x to 367x faster than pure Python parsers:
+3x faster than [cmarkgfm](https://pypi.org/project/cmarkgfm/) (C) and 2.6x faster than [comrak](https://pypi.org/project/comrak/) (Rust).
+75x to 173x faster than pure Python parsers:
 [mistune](https://pypi.org/project/mistune/),
 [markdown-it-py](https://pypi.org/project/markdown-it-py/),
-[Markdown](https://pypi.org/project/Markdown/),
 [mistletoe](https://pypi.org/project/mistletoe/),
-[markdown2](https://pypi.org/project/markdown2/) and
-[marko](https://pypi.org/project/marko/).
+[Markdown](https://pypi.org/project/Markdown/),
+[marko](https://pypi.org/project/marko/) and
+[markdown2](https://pypi.org/project/markdown2/).
 
 `html` and `write_html` release the [GIL](https://docs.python.org/3/glossary.html#term-global-interpreter-lock), so threads render in parallel.
 

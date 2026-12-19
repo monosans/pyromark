@@ -2,6 +2,21 @@
 
 [Semantic Versioning](https://semver.org/)
 
+## [0.10.12] - 2026-12-19
+
+- Add wheels for Android (ARM64 and x86-64, Python 3.13+), iOS (devices and simulators, Python 3.13+), Pyodide (Python 3.14) and 32-bit Armv6 Linux (Raspberry Pi OS on the Raspberry Pi 1 and Zero).
+- Highlighting code is 2-3.5% faster with the Linux wheels, except i686 and s390x glibc: the profile-guided optimization now covers the C code that highlights it too.
+- Each Linux architecture now gets one glibc wheel, tagged `manylinux_2_17` (`manylinux_2_31` on RISC-V), in place of separate `manylinux_2_17` and `manylinux_2_28` wheels. It runs on the same systems and just as fast. Only the i686 PyPy wheels keep a `manylinux_2_28` build.
+
+## [0.10.11] - 2026-12-18
+
+- The macOS wheels and the x86 and x64 Windows wheels use mimalloc instead of the system allocator. Rendering is about 4% faster there, and up to 20% faster for small documents, for up to 4 MiB more memory.
+
+## [0.10.10] - 2026-12-17
+
+- Build the wheels with profile-guided optimization. Rendering is 10-13% faster on Linux, macOS and Windows, and 6-8% on 32-bit Windows.
+- The musl wheels use mimalloc instead of musl's allocator. Together with the optimization they render about 30% faster, and take about 12 MiB more memory.
+
 ## [0.10.9] - 2026-12-02
 
 - The `pyromark` command imports `textwrap` only when it prints `--help`.

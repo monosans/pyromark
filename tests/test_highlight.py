@@ -9,7 +9,14 @@ import weakref
 import pyromark
 import pytest
 
-from tests.shared import CODE_BLOCKS, CPYTHON_ONLY, RENDERS_PER_THREAD, THREADS, render_on_threads
+from tests.shared import (
+    CODE_BLOCKS,
+    CPYTHON_ONLY,
+    NEEDS_THREADS,
+    RENDERS_PER_THREAD,
+    THREADS,
+    render_on_threads,
+)
 
 CODE_BLOCKS_COUNT = 3
 
@@ -218,6 +225,7 @@ def test_highlight_rejects_bool(value: bool) -> None:
         pyromark.Markdown(highlight=value)  # type: ignore[arg-type]
 
 
+@NEEDS_THREADS
 def test_a_theme_is_safe_to_share_between_threads() -> None:
     md = pyromark.Markdown(highlight=pyromark.Theme.BASE16_OCEAN_DARK)
     markdown = f"{CODE_BLOCKS}\n" * 5

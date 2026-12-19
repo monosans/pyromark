@@ -148,3 +148,5 @@ with ThreadPoolExecutor() as pool:
 ```
 
 The GIL is held while your callbacks run. Event iterators hold it on every step and can't be shared between threads.
+
+Pyodide has no threads, so there you render one document after another: `pages = [md.html(doc) for doc in documents]`.
