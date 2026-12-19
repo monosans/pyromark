@@ -152,16 +152,17 @@ jobs:
             container: "off"
             portable: powerpc64le-unknown-linux-musl
             manylinux: musllinux_1_2
+          # Built with cargo-portable, the instrumented s390x wheel writes no
+          # profile, so s390x builds with GCC in maturin's manylinux2014 image.
           - target: s390x-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_28_s390x
             platform: linux/s390x
             qemu: true
-            container: "off"
-            portable: s390x-unknown-linux-gnu.2.17
             manylinux: "2_17"
-          # Rust needs glibc 2.29 on RISC-V.
+          # Rust needs glibc 2.29 on RISC-V, and auditwheel's lowest policy
+          # there is manylinux_2_31.
           - target: riscv64gc-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
@@ -169,8 +170,8 @@ jobs:
             platform: linux/riscv64
             qemu: true
             container: "off"
-            portable: riscv64gc-unknown-linux-gnu.2.29
-            manylinux: "2_29"
+            portable: riscv64gc-unknown-linux-gnu.2.31
+            manylinux: "2_31"
           - target: riscv64gc-unknown-linux-musl
             runner: ubuntu-26.04
             pgo: true
@@ -359,7 +360,8 @@ jobs:
           uv pip install --python 3.14 --no-deps --no-index --find-links pgo --target pgo/site pyromark
           PYTHONPATH=pgo/site uv run --no-project --python 3.14 .github/scripts/pgo_train.py pgo/book/src
       # With Render::next in the profile, html() and write_html() gain about half
-      # as much, so it's left out.
+      # as much, and mimalloc built with its profile allocates slower, so both
+      # are left out.
       - if: ${{ matrix.pgo }}
         shell: bash
         env:
@@ -367,7 +369,7 @@ jobs:
           RUST_TARGET: ${{ matrix.target }}
         run: |
           rustup toolchain install beta --profile minimal --component llvm-tools --no-self-update
-          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function=6Render --output pgo/pyromark.profdata pgo/profiles/*.profraw
+          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function='6Render|(^|;)_?mi_' --output pgo/pyromark.profdata pgo/profiles/*.profraw
           echo "RUSTFLAGS=-Cprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
           if [[ -n "${PORTABLE}" ]]; then
             echo "CFLAGS_${RUST_TARGET//-/_}=-fprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
@@ -387,11 +389,13 @@ jobs:
           docker-options: ${{ matrix.docker-options }}
           before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'exports="$(.github/scripts/cargo_portable_env.sh)" || exit 1; eval "${exports}"' || '' }}
           rust-toolchain: beta
-      # Linux targets with an image test their CPython 3.14 wheel on their own
-      # architecture, under QEMU where it isn't the runner's, with the test
-      # dependencies locked in uv.lock. The container sees the wheels read-only.
+      # Linux targets with an image test their CPython 3.14 wheel, or their
+      # PyPy 3.12 one if they build only PyPy, on their own architecture, under
+      # QEMU where it isn't the runner's, with the test dependencies locked in
+      # uv.lock. The container sees the wheels read-only.
       - if: ${{ matrix.image }}
         env:
+          PYTHON: /opt/python/${{ matrix.pypy-only && 'pp312-pypy312_pp81' || 'cp314-cp314' }}/bin/python
           IMAGE: ${{ matrix.image }}
           PLATFORM: ${{ matrix.platform }}
           # Docker 29.4.2 on the runners blocks socketcall, which the 32-bit
@@ -405,10 +409,10 @@ jobs:
         run: >-
           uv export --no-default-groups --group test --no-emit-project --locked
           --output-file test-requirements.txt
-          && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"}
+          && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"} --env PYTHON
           ${WHEEL_PLATFORM:+--env WHEEL_PLATFORM="${WHEEL_PLATFORM}" --env PYTHONPATH=/site}
           --volume "${PWD}:/io:ro" --workdir /io "${IMAGE}" sh -c '
-          /opt/python/cp314-cp314/bin/python -m venv /venv
+          "${PYTHON}" -m venv /venv
           && /venv/bin/pip install --quiet --require-hashes --requirement test-requirements.txt
           && /venv/bin/pip install --quiet --no-deps --no-index --find-links dist
           ${WHEEL_PLATFORM:+--platform "${WHEEL_PLATFORM}" --only-binary :all: --target /site} pyromark
