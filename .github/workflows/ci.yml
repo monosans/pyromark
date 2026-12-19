@@ -761,20 +761,9 @@ jobs:
         with:
           python-version: "3.15"
           enable-cache: false
-      # attest-action signs every file with one OIDC token that GitHub issues
-      # for 5 minutes, and signing all of them can take longer, so sign in parts.
       - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
         with:
-          paths: wheels-[a]*/*
-      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
-        with:
-          paths: wheels-[b-p]*/*
-      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
-        with:
-          paths: wheels-[q-s]*/*
-      - uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5 # v0.0.8
-        with:
-          paths: wheels-[t-z]*/*
+          paths: wheels-*/*
       - run: uv publish --trusted-publishing always --no-cache 'wheels-*/*'
   release-guard:
     runs-on: ubuntu-26.04
