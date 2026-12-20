@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       # renovate: datasource=github-releases depName=messense/cargo-portable extractVersion=^v(?<version>.+)$
-      CARGO_PORTABLE_VERSION: 0.8.1
+      CARGO_PORTABLE_VERSION: 0.8.2-monosans.1
       CARGO_PORTABLE_TARGET: ${{ matrix.portable }}
     strategy:
       matrix:
@@ -74,6 +74,7 @@ jobs:
             docker-options: --security-opt seccomp=unconfined
           - target: i686-unknown-linux-musl
             runner: ubuntu-26.04
+            pgo: true
             image: quay.io/pypa/musllinux_1_2_i686
             platform: linux/386
             container: "off"
@@ -123,6 +124,7 @@ jobs:
             manylinux: "2_17"
           - target: armv7-unknown-linux-musleabihf
             runner: ubuntu-26.04
+            pgo: true
             image: quay.io/pypa/musllinux_1_2_armv7l
             platform: linux/arm/v7
             qemu: true
@@ -279,9 +281,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/install_cargo_portable.sh
       # maturin runs plain cargo, so cargo-portable hands it the C compiler and
-      # linker through the environment.
+      # linker through the environment. Where rustup's std has no profile
+      # runtime, cargo-portable builds one and adds it to the RUSTFLAGS of the
+      # instrumented build, which it only does when it sees -Cprofile-generate.
       - if: ${{ matrix.portable && matrix.container == 'off' }}
         env:
+          PGO: ${{ matrix.pgo }}
           RUST_TARGET: ${{ matrix.target }}
           RUSTUP_TOOLCHAIN: beta
         run: |
@@ -291,14 +296,21 @@ jobs:
           sed 's/^export \([A-Za-z0-9_]*\)=.*/\1/' <<< "${exports}" | while read -r name; do
             echo "${name}=${!name}"
           done >> "${GITHUB_ENV}"
+          if [[ -n "${PGO}" ]]; then
+            pgo="$(RUSTFLAGS=-Cprofile-generate .github/scripts/cargo_portable_env.sh | grep '^export RUSTFLAGS=' || true)"
+            if [[ -n "${pgo}" ]]; then
+              eval "${pgo}"
+              echo "PGO_RUSTFLAGS=${RUSTFLAGS}" >> "${GITHUB_ENV}"
+            fi
+          fi
       # Profile-guided optimization: an instrumented wheel renders the Rust book
       # and records which code is hot, and every wheel of the target is compiled
       # with that profile. Linux wheels are trained in a container of their
-      # architecture, under QEMU when the runner's differs. Rust ships no
-      # profiler runtime for i686 and armv7 musl, and there's no powerpc64 image
-      # with Python, so those go without. Symbol names depend on the toolchain
-      # and the target, so the instrumented wheel is built the same way as the
-      # final ones.
+      # architecture, under QEMU when the runner's differs. cargo-portable
+      # builds the profiler runtime that Rust doesn't ship for i686 and armv7
+      # musl. There's no powerpc64 image with Python, so that one goes without.
+      # Symbol names depend on the toolchain and the target, so the
+      # instrumented wheel is built the same way as the final ones.
       - if: ${{ matrix.pgo }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -322,7 +334,7 @@ jobs:
         env:
           # Profiles from a build that link.exe linked for ARM64 are malformed:
           # https://github.com/rust-lang/rust/issues/150123
-          RUSTFLAGS: -Cprofile-generate${{ matrix.target == 'aarch64-pc-windows-msvc' && ' -Clinker=rust-lld' || '' }}
+          RUSTFLAGS: ${{ env.PGO_RUSTFLAGS || '-Cprofile-generate' }}${{ matrix.target == 'aarch64-pc-windows-msvc' && ' -Clinker=rust-lld' || '' }}
         with:
           maturin-version: 1.16.0
           args: --interpreter 3.14 --out pgo --release
