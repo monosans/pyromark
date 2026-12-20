@@ -2,6 +2,11 @@
 
 [Semantic Versioning](https://semver.org/)
 
+## [0.10.13] - 2026-12-20
+
+- The i686 and armv7 musl wheels are now built with profile-guided optimization too.
+- Highlighting code is faster with the i686 and s390x glibc wheels too: the profile-guided optimization now covers the C code that highlights it, as on the other Linux wheels.
+
 ## [0.10.12] - 2026-12-19
 
 - Add wheels for Android (ARM64 and x86-64, Python 3.13+), iOS (devices and simulators, Python 3.13+), Pyodide (Python 3.14) and 32-bit Armv6 Linux (Raspberry Pi OS on the Raspberry Pi 1 and Zero).
