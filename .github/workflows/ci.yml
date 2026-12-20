@@ -69,9 +69,6 @@ jobs:
             manylinux: "2_28"
             pypy: /opt/python/pp311-pypy311_pp80/bin/python /opt/python/pp312-pypy312_pp81/bin/python
             pypy-only: true
-            # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
-            # in the 32-bit manylinux images.
-            docker-options: --security-opt seccomp=unconfined
           - target: i686-unknown-linux-musl
             runner: ubuntu-26.04
             pgo: true
@@ -349,7 +346,6 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
-          docker-options: ${{ matrix.docker-options }}
           before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'exports="$(.github/scripts/cargo_portable_env.sh)" || exit 1; eval "${exports}"' || '' }}
           rust-toolchain: beta
       - if: ${{ matrix.qemu }}
@@ -403,7 +399,6 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux || 'auto' }}
           container: ${{ matrix.container }}
-          docker-options: ${{ matrix.docker-options }}
           before-script-linux: ${{ matrix.portable && matrix.container != 'off' && 'exports="$(.github/scripts/cargo_portable_env.sh)" || exit 1; eval "${exports}"' || '' }}
           rust-toolchain: beta
       # Linux targets with an image test their CPython 3.14 wheel, or their
@@ -415,10 +410,6 @@ jobs:
           PYTHON: /opt/python/${{ matrix.pypy-only && 'pp312-pypy312_pp81' || 'cp314-cp314' }}/bin/python
           IMAGE: ${{ matrix.image }}
           PLATFORM: ${{ matrix.platform }}
-          # Docker 29.4.2 on the runners blocks socketcall, which the 32-bit
-          # glibc in the i686 image resolves names with:
-          # https://github.com/moby/moby/issues/52506
-          SECCOMP: ${{ matrix.target == 'i686-unknown-linux-gnu' && 'seccomp=unconfined' || '' }}
           # Only the wheel is installed for another platform. The test
           # dependencies come for the container's own, which some of them
           # have no linux_armv6l wheels for.
@@ -426,7 +417,7 @@ jobs:
         run: >-
           uv export --no-default-groups --group test --no-emit-project --locked
           --output-file test-requirements.txt
-          && docker run --rm --platform "${PLATFORM}" ${SECCOMP:+--security-opt "${SECCOMP}"} --env PYTHON
+          && docker run --rm --platform "${PLATFORM}" --env PYTHON
           ${WHEEL_PLATFORM:+--env WHEEL_PLATFORM="${WHEEL_PLATFORM}" --env PYTHONPATH=/site}
           --volume "${PWD}:/io:ro" --workdir /io "${IMAGE}" sh -c '
           "${PYTHON}" -m venv /venv
