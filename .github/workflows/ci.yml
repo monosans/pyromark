@@ -97,9 +97,18 @@ jobs:
             container: "off"
             portable: aarch64-unknown-linux-musl
             manylinux: musllinux_1_2
-          # - target: arm-unknown-linux-musleabihf
-          #   runner: ubuntu-26.04
-          #   manylinux: musllinux_1_2
+          # Alpine on the Pi 1 and Zero. Like the glibc Armv6 wheel, it trains
+          # and is tested on an Armv7 CPU.
+          - target: arm-unknown-linux-musleabihf
+            runner: ubuntu-26.04
+            pgo: true
+            image: quay.io/pypa/musllinux_1_2_armv7l
+            platform: linux/arm/v7
+            qemu: true
+            container: "off"
+            portable: arm-unknown-linux-musleabihf
+            manylinux: musllinux_1_2
+            pip-platform: musllinux_1_2_armv6l
           # Raspberry Pi OS on the Pi 1 and Zero. PyPI takes no manylinux tag
           # for Armv6, so the wheel is linux_armv6l. It trains and is tested on
           # an Armv7 CPU, which runs Armv6 code, and pip there installs it only
