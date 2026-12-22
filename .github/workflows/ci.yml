@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       # renovate: datasource=github-releases depName=messense/cargo-portable extractVersion=^v(?<version>.+)$
-      CARGO_PORTABLE_VERSION: 0.9.2-monosans.1
+      CARGO_PORTABLE_VERSION: 0.10.2
       CARGO_PORTABLE_TARGET: ${{ matrix.portable }}
     strategy:
       matrix:
@@ -305,10 +305,10 @@ jobs:
             echo "${name}=${!name}"
           done >> "${GITHUB_ENV}"
           if [[ -n "${PGO}" ]]; then
-            pgo="$(RUSTFLAGS=-Cprofile-generate .github/scripts/cargo_portable_env.sh | grep '^export RUSTFLAGS=' || true)"
-            if [[ -n "${pgo}" ]]; then
+            exports="$(RUSTFLAGS=-Cprofile-generate .github/scripts/cargo_portable_env.sh)"
+            if pgo="$(grep '^export CARGO_ENCODED_RUSTFLAGS=' <<< "${exports}")"; then
               eval "${pgo}"
-              echo "PGO_RUSTFLAGS=${RUSTFLAGS}" >> "${GITHUB_ENV}"
+              echo "PGO_RUSTFLAGS=${CARGO_ENCODED_RUSTFLAGS//$'\x1f'/ }" >> "${GITHUB_ENV}"
             fi
           fi
       # Profile-guided optimization: an instrumented wheel renders the Rust book
