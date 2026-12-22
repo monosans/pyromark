@@ -305,8 +305,8 @@ jobs:
             echo "${name}=${!name}"
           done >> "${GITHUB_ENV}"
           if [[ -n "${PGO}" ]]; then
-            pgo="$(RUSTFLAGS=-Cprofile-generate .github/scripts/cargo_portable_env.sh | grep '^export CARGO_ENCODED_RUSTFLAGS=' || true)"
-            if [[ -n "${pgo}" ]]; then
+            exports="$(RUSTFLAGS=-Cprofile-generate .github/scripts/cargo_portable_env.sh)"
+            if pgo="$(grep '^export CARGO_ENCODED_RUSTFLAGS=' <<< "${exports}")"; then
               eval "${pgo}"
               echo "PGO_RUSTFLAGS=${CARGO_ENCODED_RUSTFLAGS//$'\x1f'/ }" >> "${GITHUB_ENV}"
             fi
