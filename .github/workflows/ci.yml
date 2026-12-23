@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       # renovate: datasource=github-releases depName=messense/cargo-portable extractVersion=^v(?<version>.+)$
-      CARGO_PORTABLE_VERSION: 0.10.2
+      CARGO_PORTABLE_VERSION: 0.10.3
       CARGO_PORTABLE_TARGET: ${{ matrix.portable }}
     strategy:
       matrix:
