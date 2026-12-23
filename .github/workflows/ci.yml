@@ -377,8 +377,7 @@ jobs:
           uv pip install --python 3.14 --no-deps --no-index --find-links pgo --target pgo/site pyromark
           PYTHONPATH=pgo/site uv run --no-project --python 3.14 .github/scripts/pgo_train.py pgo/book/src
       # With Render::next in the profile, html() and write_html() gain about half
-      # as much, and mimalloc built with its profile allocates slower, so both
-      # are left out.
+      # as much, so it's left out.
       - if: ${{ matrix.pgo }}
         shell: bash
         env:
@@ -386,7 +385,7 @@ jobs:
           RUST_TARGET: ${{ matrix.target }}
         run: |
           rustup toolchain install beta --profile minimal --component llvm-tools --no-self-update
-          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function='6Render|(^|;)_?mi_' --output pgo/pyromark.profdata pgo/profiles/*.profraw
+          "$(rustc +beta --print sysroot)"/lib/rustlib/*/bin/llvm-profdata merge --no-function=6Render --output pgo/pyromark.profdata pgo/profiles/*.profraw
           echo "RUSTFLAGS=-Cprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
           if [[ -n "${PORTABLE}" ]]; then
             echo "CFLAGS_${RUST_TARGET//-/_}=-fprofile-use=${GITHUB_WORKSPACE}/pgo/pyromark.profdata" >> "${GITHUB_ENV}"
