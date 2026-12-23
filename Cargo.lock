@@ -84,6 +84,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
+name = "libmimalloc-sys"
+version = "3.7.3"
+source = "git+https://github.com/microsoft/mimalloc?rev=2ee7ccfd8929cb22178d678b9855fdf1b10327b0#2ee7ccfd8929cb22178d678b9855fdf1b10327b0"
+dependencies = [
+ "cc",
+ "rustversion",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -91,19 +100,10 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "mimalloc"
-version = "3.7.2"
-source = "git+https://github.com/microsoft/mimalloc?rev=a959ed113802407dfc01bc6a53a5a60fc6ec6f54#a959ed113802407dfc01bc6a53a5a60fc6ec6f54"
+version = "3.7.3"
+source = "git+https://github.com/microsoft/mimalloc?rev=2ee7ccfd8929cb22178d678b9855fdf1b10327b0#2ee7ccfd8929cb22178d678b9855fdf1b10327b0"
 dependencies = [
- "mimalloc-sys",
- "rustversion",
-]
-
-[[package]]
-name = "mimalloc-sys"
-version = "3.7.2"
-source = "git+https://github.com/microsoft/mimalloc?rev=a959ed113802407dfc01bc6a53a5a60fc6ec6f54#a959ed113802407dfc01bc6a53a5a60fc6ec6f54"
-dependencies = [
- "cc",
+ "libmimalloc-sys",
  "rustversion",
 ]
 
