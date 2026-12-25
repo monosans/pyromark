@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       # renovate: datasource=github-releases depName=messense/cargo-portable extractVersion=^v(?<version>.+)$
-      CARGO_PORTABLE_VERSION: 0.8.0
+      CARGO_PORTABLE_VERSION: 0.11.2
       CARGO_PORTABLE_TARGET: ${{ matrix.portable }}
     strategy:
       matrix:
@@ -48,19 +48,19 @@ jobs:
             container: "off"
             portable: x86_64-unknown-linux-musl
             manylinux: musllinux_1_2
-          # cargo-portable bundles no Clang for 32-bit hosts, so i686 builds
-          # with GCC in maturin's manylinux2014 image, and the PyPy ABIs only
-          # the manylinux_2_28 image has are built there.
           - target: i686-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_28_i686
             platform: linux/386
+            container: "off"
+            portable: i686-unknown-linux-gnu.2.17
             manylinux: "2_17"
             pypy: pypy3.11 pypy3.12
-            # Docker's seccomp profile on ubuntu-26.04 breaks name resolution
-            # in the 32-bit manylinux images.
-            docker-options: --security-opt seccomp=unconfined
+          # maturin cross-compiles PyPy only for the ABI each Python version
+          # came out with (pp73 for 3.11, pp80 for 3.12), and cargo-portable
+          # bundles no Clang for 32-bit hosts, so the later ABIs build with GCC
+          # in the manylinux_2_28 image, which has them.
           - target: i686-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
@@ -74,6 +74,7 @@ jobs:
             docker-options: --security-opt seccomp=unconfined
           - target: i686-unknown-linux-musl
             runner: ubuntu-26.04
+            pgo: true
             image: quay.io/pypa/musllinux_1_2_i686
             platform: linux/386
             container: "off"
@@ -123,17 +124,21 @@ jobs:
             manylinux: "2_17"
           - target: armv7-unknown-linux-musleabihf
             runner: ubuntu-26.04
+            pgo: true
             image: quay.io/pypa/musllinux_1_2_armv7l
             platform: linux/arm/v7
             qemu: true
             container: "off"
             portable: armv7-unknown-linux-musleabihf
             manylinux: musllinux_1_2
-          # cargo-portable can't link big-endian PowerPC64, whose ELFv1 ABI lld
-          # lacks, so it builds in maturin's cross image with GCC.
+          # rust-lld can't link big-endian PowerPC64, whose ELFv1 ABI it lacks,
+          # so cargo-portable links it with mold.
           - target: powerpc64-unknown-linux-gnu
             runner: ubuntu-26.04
+            container: "off"
+            portable: powerpc64-unknown-linux-gnu.2.17
             manylinux: "2_17"
+            mold: true
           - target: powerpc64le-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
@@ -152,16 +157,14 @@ jobs:
             container: "off"
             portable: powerpc64le-unknown-linux-musl
             manylinux: musllinux_1_2
-          # rustup's s390x profiler runtime registers its constructor in .ctors,
-          # which rust-lld doesn't run, so a cargo-portable build there writes
-          # no profile (https://github.com/messense/cargo-portable/pull/59).
-          # s390x builds with GCC in maturin's manylinux2014 image instead.
           - target: s390x-unknown-linux-gnu
             runner: ubuntu-26.04
             pgo: true
             image: quay.io/pypa/manylinux_2_28_s390x
             platform: linux/s390x
             qemu: true
+            container: "off"
+            portable: s390x-unknown-linux-gnu.2.17
             manylinux: "2_17"
           # Rust needs glibc 2.29 on RISC-V, and auditwheel's lowest policy
           # there is manylinux_2_31.
@@ -280,10 +283,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/install_cargo_portable.sh
+      - if: ${{ matrix.mold }}
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: mold
+          fallback: none
       # maturin runs plain cargo, so cargo-portable hands it the C compiler and
-      # linker through the environment.
+      # linker through the environment. Where rustup's std has no profile
+      # runtime, cargo-portable builds one and adds it to the RUSTFLAGS of the
+      # instrumented build, which it only does when it sees -Cprofile-generate.
       - if: ${{ matrix.portable && matrix.container == 'off' }}
         env:
+          PGO: ${{ matrix.pgo }}
           RUST_TARGET: ${{ matrix.target }}
           RUSTUP_TOOLCHAIN: beta
         run: |
@@ -293,19 +304,26 @@ jobs:
           sed 's/^export \([A-Za-z0-9_]*\)=.*/\1/' <<< "${exports}" | while read -r name; do
             echo "${name}=${!name}"
           done >> "${GITHUB_ENV}"
+          if [[ -n "${PGO}" ]]; then
+            exports="$(RUSTFLAGS=-Cprofile-generate .github/scripts/cargo_portable_env.sh)"
+            if pgo="$(grep '^export CARGO_ENCODED_RUSTFLAGS=' <<< "${exports}")"; then
+              eval "${pgo}"
+              echo "PGO_RUSTFLAGS=${CARGO_ENCODED_RUSTFLAGS//$'\x1f'/ }" >> "${GITHUB_ENV}"
+            fi
+          fi
       # Profile-guided optimization: an instrumented wheel renders the Rust book
       # and records which code is hot, and every wheel of the target is compiled
       # with that profile. Linux wheels are trained in a container of their
-      # architecture, under QEMU when the runner's differs. Rust ships no
-      # profiler runtime for i686 and armv7 musl, and there's no powerpc64 image
-      # with Python, so those go without. Symbol names depend on the toolchain
-      # and the target, so the instrumented wheel is built the same way as the
-      # final ones.
+      # architecture, under QEMU when the runner's differs. cargo-portable
+      # builds the profiler runtime that Rust doesn't ship for i686 and armv7
+      # musl. There's no powerpc64 image with Python, so that one goes without.
+      # Symbol names depend on the toolchain and the target, so the
+      # instrumented wheel is built the same way as the final ones.
       - if: ${{ matrix.pgo }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rust-lang/book
-          ref: c976903459e37407cfa6964530ea3469957b3549 # main
+          ref: 0dc9b6b273e51160f839868c1b8287a4e4221cec # main
           path: pgo/book
           sparse-checkout: src
           persist-credentials: false
@@ -324,7 +342,7 @@ jobs:
         env:
           # Profiles from a build that link.exe linked for ARM64 are malformed:
           # https://github.com/rust-lang/rust/issues/150123
-          RUSTFLAGS: -Cprofile-generate${{ matrix.target == 'aarch64-pc-windows-msvc' && ' -Clinker=rust-lld' || '' }}
+          RUSTFLAGS: ${{ env.PGO_RUSTFLAGS || '-Cprofile-generate' }}${{ matrix.target == 'aarch64-pc-windows-msvc' && ' -Clinker=rust-lld' || '' }}
         with:
           maturin-version: 1.16.0
           args: --interpreter 3.14 --out pgo --release
@@ -535,7 +553,7 @@ jobs:
       - run: uv pip install --no-index --find-links dist pyromark
       - run: uv run --no-sync zensical build
       - if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: site
   docs-deploy:
@@ -578,7 +596,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install beta --profile minimal --no-self-update
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-about
           fallback: none
@@ -789,15 +807,29 @@ jobs:
           fi
   rerun:
     # Reruns the failed jobs up to three times, which gets past flaky tests and
-    # runners that never picked a job up. The Rerun workflow waits for this run
-    # to finish. A fork's pull request is left out: its token is read-only.
+    # runners that never picked a job up. A job no runner picked up is
+    # `abandoned`: failure() doesn't count it and only a direct `needs` shows
+    # it, so every job is listed there. The Rerun workflow waits for this run to
+    # finish. A fork's pull request is left out: its token is read-only.
     if: >-
-      ${{ failure() && github.run_attempt < 4 && (github.event_name != 'pull_request'
+      ${{ (failure() || contains(needs.*.result, 'abandoned')) && github.run_attempt < 4
+      && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository) }}
     needs:
+      - build
       - check
+      - cibuildwheel
+      - clippy
+      - docs-build
       - docs-deploy
+      - licenses
+      - pre-commit
+      - pyodide
+      - pytest
       - release
+      - release-guard
+      - rustfmt
+      - sdist
     runs-on: ubuntu-26.04
     permissions:
       actions: write # to start the Rerun workflow
