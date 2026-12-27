@@ -35,10 +35,8 @@ syntect = { version = "=5.3.0", default-features = false, features = [
 ] }
 two-face = "=0.5.3"
 
-# Microsoft keeps these bindings in the mimalloc repository and doesn't publish
-# them on crates.io. main3, the default branch Renovate follows, is stable v3.
 [target.'cfg(any(target_env = "musl", target_os = "macos", all(windows, not(target_arch = "aarch64"))))'.dependencies]
-mimalloc = { git = "https://github.com/microsoft/mimalloc", rev = "2ee7ccfd8929cb22178d678b9855fdf1b10327b0" }
+mimalloc = "=3.7.3"
 
 [lints.cargo]
 correctness = { level = "deny", priority = -1 }
