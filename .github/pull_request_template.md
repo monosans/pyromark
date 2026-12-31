@@ -8,6 +8,9 @@ uvx prek run --all-files
 cargo +nightly fmt --check
 cargo +beta clippy --all-targets --
 uv run pytest
+
+CodeRabbit reviews the pull request a few minutes after you open it. Fix or
+answer each of its findings: AGENTS.md says how.
 -->
 
 ## Summary
