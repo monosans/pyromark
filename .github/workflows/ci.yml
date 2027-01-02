@@ -186,12 +186,18 @@ jobs:
             container: "off"
             portable: riscv64gc-unknown-linux-musl
             manylinux: musllinux_1_2
-          # - target: loongarch64-unknown-linux-gnu
-          #   runner: ubuntu-26.04
-          #   manylinux: "2_36"
-          # - target: loongarch64-unknown-linux-musl
-          #   runner: ubuntu-26.04
-          #   manylinux: musllinux_1_2
+          # pypa has no LoongArch images yet, so these wheels build without PGO
+          # and go untested.
+          - target: loongarch64-unknown-linux-gnu
+            runner: ubuntu-26.04
+            container: "off"
+            portable: loongarch64-unknown-linux-gnu.2.36
+            manylinux: "2_36"
+          - target: loongarch64-unknown-linux-musl
+            runner: ubuntu-26.04
+            container: "off"
+            portable: loongarch64-unknown-linux-musl
+            manylinux: musllinux_1_2
           - target: x86_64-apple-darwin
             runner: macos-26-intel
             pgo: true
